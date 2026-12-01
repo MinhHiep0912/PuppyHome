@@ -129,8 +129,16 @@ public class ServiceRequestEntity {
         return customer.getId();
     }
 
+    public UserEntity getCustomer() {
+        return customer;
+    }
+
     public Long getGameAccountId() {
         return gameAccount.getId();
+    }
+
+    public GameAccountEntity getGameAccount() {
+        return gameAccount;
     }
 
     public Long getServiceId() {

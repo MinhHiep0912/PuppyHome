@@ -118,14 +118,7 @@ public class AuthController {
 
         saveAuthenticationSession(authentication, request, response);
 
-        List<String> authorities = authentication.getAuthorities()
-                .stream()
-                .map(GrantedAuthority::getAuthority)
-                .toList();
-
-        LoginResponse loginResponse = new LoginResponse(
-                authentication.getName(),
-                authorities);
+        LoginResponse loginResponse = buildLoginResponse(authentication);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(loginResponse);
     }
@@ -167,14 +160,7 @@ public class AuthController {
 
         saveAuthenticationSession(authentication, request, response);
 
-        List<String> authorities = authentication.getAuthorities()
-                .stream()
-                .map(GrantedAuthority::getAuthority)
-                .toList();
-
-        LoginResponse loginResponse = new LoginResponse(
-                authentication.getName(),
-                authorities);
+        LoginResponse loginResponse = buildLoginResponse(authentication);
 
         return ResponseEntity.ok(loginResponse);
     }
@@ -217,15 +203,20 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<LoginResponse> currentAdmin(
             Authentication authentication) {
+        LoginResponse response = buildLoginResponse(authentication);
+
+        return ResponseEntity.ok(response);
+    }
+
+    private LoginResponse buildLoginResponse(Authentication authentication) {
         List<String> authorities = authentication.getAuthorities()
                 .stream()
                 .map(GrantedAuthority::getAuthority)
                 .toList();
-
-        LoginResponse response = new LoginResponse(
-                authentication.getName(),
-                authorities);
-
-        return ResponseEntity.ok(response);
+        Long userId = userRepository
+                .findByLoginIdentifier(authentication.getName())
+                .map(UserEntity::getId)
+                .orElse(null);
+        return new LoginResponse(authentication.getName(), userId, authorities);
     }
 }

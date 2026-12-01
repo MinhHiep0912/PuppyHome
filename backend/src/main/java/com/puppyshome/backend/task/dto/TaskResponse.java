@@ -11,6 +11,7 @@ public record TaskResponse(
         Long currentAssigneeId,
         String assigneeDisplayName,
         LocalDateTime deadlineAt,
+        String gameAccountName,
         LocalDateTime createdAt,
         LocalDateTime updatedAt) {
 }

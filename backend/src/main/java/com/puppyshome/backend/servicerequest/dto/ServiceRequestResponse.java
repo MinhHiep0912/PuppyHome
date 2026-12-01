@@ -6,7 +6,9 @@ import java.time.LocalDateTime;
 public record ServiceRequestResponse(
         Long id,
         Long customerId,
+        String customerDisplayName,
         Long gameAccountId,
+        String gameAccountName,
         Long serviceId,
         String snapshotServiceName,
         BigDecimal snapshotPriceAmount,

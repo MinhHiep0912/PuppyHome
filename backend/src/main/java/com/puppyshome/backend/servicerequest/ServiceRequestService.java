@@ -29,8 +29,7 @@ public class ServiceRequestService {
 
     private static final String PUBLISHED_STATUS = "PUBLISHED";
     private static final int DEFAULT_DURATION_DAYS = 30;
-    private static final ZoneId APPLICATION_ZONE =
-            ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final ZoneId APPLICATION_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final ServiceRequestRepository serviceRequestRepository;
     private final UserRepository userRepository;
@@ -127,8 +126,7 @@ public class ServiceRequestService {
     public ServiceRequestResponse cancelServiceRequest(
             Authentication authentication,
             Long id) {
-        ServiceRequestEntity request =
-                getRequiredAccessibleRequest(authentication, id);
+        ServiceRequestEntity request = getRequiredAccessibleRequest(authentication, id);
         if (!ServiceRequestEntity.STATUS_NEW.equals(request.getStatus())) {
             throw conflict("INVALID_STATUS_TRANSITION");
         }
@@ -146,10 +144,9 @@ public class ServiceRequestService {
             Authentication authentication,
             Long id,
             ServiceRequestStatusRequest statusRequest) {
-        ServiceRequestEntity request =
-                serviceRequestRepository.findById(id)
-                        .orElseThrow(() -> notFound(
-                                "Không tìm thấy Service Request."));
+        ServiceRequestEntity request = serviceRequestRepository.findById(id)
+                .orElseThrow(() -> notFound(
+                        "Không tìm thấy Service Request."));
 
         if (!isAllowedTransition(request.getStatus(), statusRequest.status())) {
             throw conflict("INVALID_STATUS_TRANSITION");
@@ -182,11 +179,11 @@ public class ServiceRequestService {
 
     private boolean isAllowedTransition(String currentStatus, String nextStatus) {
         return (ServiceRequestEntity.STATUS_NEW.equals(currentStatus)
-                    && (ServiceRequestEntity.STATUS_IN_PROGRESS.equals(nextStatus)
+                && (ServiceRequestEntity.STATUS_IN_PROGRESS.equals(nextStatus)
                         || ServiceRequestEntity.STATUS_CANCELLED.equals(nextStatus)))
                 || (ServiceRequestEntity.STATUS_IN_PROGRESS.equals(currentStatus)
-                    && (ServiceRequestEntity.STATUS_DONE.equals(nextStatus)
-                        || ServiceRequestEntity.STATUS_CANCELLED.equals(nextStatus)));
+                        && (ServiceRequestEntity.STATUS_DONE.equals(nextStatus)
+                                || ServiceRequestEntity.STATUS_CANCELLED.equals(nextStatus)));
     }
 
     private LocalDateTime nowInApplicationZone() {
@@ -210,7 +207,9 @@ public class ServiceRequestService {
         return new ServiceRequestResponse(
                 request.getId(),
                 request.getCustomerId(),
+                request.getCustomer().getDisplayName(),
                 request.getGameAccountId(),
+                request.getGameAccount().getName(),
                 request.getServiceId(),
                 request.getSnapshotServiceName(),
                 request.getSnapshotPriceAmount(),

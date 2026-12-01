@@ -7,8 +7,12 @@ import com.puppyshome.backend.auth.UserEntity;
 import com.puppyshome.backend.auth.UserRepository;
 import com.puppyshome.backend.employee.EmployeeProfileEntity;
 import com.puppyshome.backend.employee.EmployeeProfileRepository;
+import com.puppyshome.backend.invitationcode.InvitationCodeEntity;
+import com.puppyshome.backend.invitationcode.InvitationCodeRepository;
 import com.puppyshome.backend.servicerequest.ServiceRequestEntity;
+import com.puppyshome.backend.task.dto.TaskDetailResponse;
 import com.puppyshome.backend.task.dto.TaskHistoryResponse;
+import com.puppyshome.backend.task.dto.TaskInvitationCodeResponse;
 import com.puppyshome.backend.task.dto.TaskReassignRequest;
 import com.puppyshome.backend.task.dto.TaskResponse;
 import jakarta.persistence.EntityManager;
@@ -30,6 +34,7 @@ public class TaskService {
     private final TaskAssignmentHistoryRepository historyRepository;
     private final UserRepository userRepository;
     private final EmployeeProfileRepository employeeProfileRepository;
+    private final InvitationCodeRepository invitationCodeRepository;
     private final AccessContextResolver accessContextResolver;
 
     @PersistenceContext
@@ -40,20 +45,27 @@ public class TaskService {
             TaskAssignmentHistoryRepository historyRepository,
             UserRepository userRepository,
             EmployeeProfileRepository employeeProfileRepository,
+            InvitationCodeRepository invitationCodeRepository,
             AccessContextResolver accessContextResolver) {
         this.taskRepository = taskRepository;
         this.historyRepository = historyRepository;
         this.userRepository = userRepository;
         this.employeeProfileRepository = employeeProfileRepository;
+        this.invitationCodeRepository = invitationCodeRepository;
         this.accessContextResolver = accessContextResolver;
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponse> getTasks(Authentication authentication, String status) {
+    public List<TaskResponse> getTasks(
+            Authentication authentication,
+            String status,
+            Long assigneeId,
+            boolean unassigned) {
         AccessContext context = accessContextResolver.resolve(authentication);
         List<TaskEntity> tasks;
         if (context.admin()) {
-            tasks = taskRepository.findAllFiltered(normalizeStatus(status));
+            tasks = taskRepository.findAllFiltered(
+                    normalizeStatus(status), assigneeId, unassigned);
         } else if (context.employee()) {
             tasks = taskRepository.findVisibleToUser(
                     context.userId(), normalizeStatus(status));
@@ -64,8 +76,57 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public TaskResponse getTask(Authentication authentication, Long id) {
-        return toResponse(getAccessibleTask(authentication, id));
+    public TaskDetailResponse getTask(Authentication authentication, Long id) {
+        AccessContext context = accessContextResolver.resolve(authentication);
+        TaskEntity task = getAccessibleTask(authentication, id);
+        Long gameAccountId = task.getServiceRequest().getGameAccountId();
+        boolean canSeeCodes = context.admin()
+                || (task.getCurrentAssignee() != null
+                        && task.getCurrentAssignee().getId().equals(context.userId()));
+        List<TaskInvitationCodeResponse> codes = canSeeCodes
+                ? invitationCodeRepository
+                        .findAllByGameAccount_IdAndDeletedAtIsNullOrderByIdAsc(
+                                gameAccountId)
+                        .stream()
+                        .map(code -> toInvitationCodeResponse(code, context.userId()))
+                        .toList()
+                : List.of();
+        TaskResponse base = toResponse(task);
+        return new TaskDetailResponse(
+                base.id(),
+                base.serviceRequestId(),
+                base.title(),
+                base.description(),
+                base.status(),
+                base.currentAssigneeId(),
+                base.assigneeDisplayName(),
+                base.deadlineAt(),
+                base.gameAccountName(),
+                base.createdAt(),
+                base.updatedAt(),
+                gameAccountId,
+                codes);
+    }
+
+    private TaskInvitationCodeResponse toInvitationCodeResponse(
+            InvitationCodeEntity code,
+            Long viewerUserId) {
+        EmployeeProfileEntity usedBy = code.getUsedByEmployee();
+        String relation;
+        if (code.getUsedAt() == null || usedBy == null) {
+            relation = TaskInvitationCodeResponse.RELATION_UNUSED;
+        } else if (usedBy.getId().equals(viewerUserId)) {
+            relation = TaskInvitationCodeResponse.RELATION_USED_BY_ME;
+        } else {
+            relation = TaskInvitationCodeResponse.RELATION_USED_BY_OTHER;
+        }
+        return new TaskInvitationCodeResponse(
+                code.getId(),
+                code.getCode(),
+                code.getNote(),
+                relation,
+                usedBy == null ? null : usedBy.getDisplayName(),
+                code.getUsedAt());
     }
 
     @Transactional(readOnly = true)
@@ -192,8 +253,7 @@ public class TaskService {
 
     @Transactional
     public void syncFromServiceRequest(ServiceRequestEntity request) {
-        Optional<TaskEntity> existing =
-                taskRepository.findByServiceRequest_Id(request.getId());
+        Optional<TaskEntity> existing = taskRepository.findByServiceRequest_Id(request.getId());
         String status = request.getStatus();
 
         if (ServiceRequestEntity.STATUS_IN_PROGRESS.equals(status)) {
@@ -280,9 +340,9 @@ public class TaskService {
 
     private boolean isVisibleToEmployee(TaskEntity task, Long userId) {
         return (task.getCurrentAssignee() != null
-                    && task.getCurrentAssignee().getId().equals(userId))
+                && task.getCurrentAssignee().getId().equals(userId))
                 || (TaskEntity.STATUS_OPEN.equals(task.getStatus())
-                    && task.getCurrentAssignee() == null);
+                        && task.getCurrentAssignee() == null);
     }
 
     private UserEntity getActorUser(AccessContext context) {
@@ -335,6 +395,7 @@ public class TaskService {
                 task.getCurrentAssigneeId(),
                 assignee == null ? null : assignee.getDisplayName(),
                 task.getDeadlineAt(),
+                task.getServiceRequest().getGameAccount().getName(),
                 task.getCreatedAt(),
                 task.getUpdatedAt());
     }

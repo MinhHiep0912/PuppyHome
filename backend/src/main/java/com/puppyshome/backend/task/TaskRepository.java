@@ -19,9 +19,14 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     @Query("""
             SELECT t FROM TaskEntity t
             WHERE (:status IS NULL OR t.status = :status)
+              AND (:assigneeId IS NULL OR t.currentAssignee.id = :assigneeId)
+              AND (:unassigned = false OR t.currentAssignee IS NULL)
             ORDER BY t.id ASC
             """)
-    List<TaskEntity> findAllFiltered(@Param("status") String status);
+    List<TaskEntity> findAllFiltered(
+            @Param("status") String status,
+            @Param("assigneeId") Long assigneeId,
+            @Param("unassigned") boolean unassigned);
 
     @Query("""
             SELECT t FROM TaskEntity t

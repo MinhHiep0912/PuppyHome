@@ -1,5 +1,6 @@
 package com.puppyshome.backend.task;
 
+import com.puppyshome.backend.task.dto.TaskDetailResponse;
 import com.puppyshome.backend.task.dto.TaskHistoryResponse;
 import com.puppyshome.backend.task.dto.TaskReassignRequest;
 import com.puppyshome.backend.task.dto.TaskResponse;
@@ -35,12 +36,14 @@ public class TaskController {
     @GetMapping
     public List<TaskResponse> getTasks(
             Authentication authentication,
-            @RequestParam(required = false) String status) {
-        return taskService.getTasks(authentication, status);
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Long assigneeId,
+            @RequestParam(defaultValue = "false") boolean unassigned) {
+        return taskService.getTasks(authentication, status, assigneeId, unassigned);
     }
 
     @GetMapping("/{id}")
-    public TaskResponse getTask(
+    public TaskDetailResponse getTask(
             Authentication authentication,
             @PathVariable Long id) {
         return taskService.getTask(authentication, id);
