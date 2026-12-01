@@ -97,10 +97,10 @@ class ServiceRequestApiIntegrationTests {
                 """.formatted(serviceId, accountId);
 
         var result = mockMvc.perform(post("/api/service-requests")
-                        .with(customer(owner))
-                        .with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestJson))
+                .with(customer(owner))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestJson))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.customerId").isNumber())
                 .andExpect(jsonPath("$.gameAccountId").value(accountId))
@@ -139,13 +139,13 @@ class ServiceRequestApiIntegrationTests {
                 "UPDATE services SET name = 'Changed name', price_amount = 999 WHERE id = ?",
                 serviceId);
         mockMvc.perform(get("/api/service-requests/{id}", requestId)
-                        .with(customer(owner)))
+                .with(customer(owner)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.snapshotServiceName").value("Service snapshot"))
                 .andExpect(jsonPath("$.snapshotPriceAmount").value(200000));
 
         mockMvc.perform(get("/api/service-requests/{id}", requestId)
-                        .with(customer(other)))
+                .with(customer(other)))
                 .andExpect(status().isNotFound());
     }
 
@@ -162,42 +162,42 @@ class ServiceRequestApiIntegrationTests {
         long missingPrice = insertService("No price", null, "VND", "service", "PUBLISHED");
 
         mockMvc.perform(post("/api/service-requests")
-                        .with(customer(owner)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"serviceId\": \"not-an-id\"}"))
+                .with(customer(owner)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"serviceId\": \"not-an-id\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("VALIDATION_ERROR"));
 
         mockMvc.perform(post("/api/service-requests")
-                        .with(customer(owner))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson(serviceId, ownerAccount)))
+                .with(customer(owner))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createJson(serviceId, ownerAccount)))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/service-requests")
-                        .with(customer(owner)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson(serviceId, otherAccount)))
+                .with(customer(owner)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createJson(serviceId, otherAccount)))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(post("/api/service-requests")
-                        .with(customer(owner)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson(serviceId, archivedAccount)))
+                .with(customer(owner)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createJson(serviceId, archivedAccount)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("ACCOUNT_NOT_ACTIVE"));
 
         mockMvc.perform(post("/api/service-requests")
-                        .with(customer(owner)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson(draftService, ownerAccount)))
+                .with(customer(owner)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createJson(draftService, ownerAccount)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("SERVICE_NOT_AVAILABLE"));
 
         mockMvc.perform(post("/api/service-requests")
-                        .with(customer(owner)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson(missingPrice, ownerAccount)))
+                .with(customer(owner)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createJson(missingPrice, ownerAccount)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("PRICE_NOT_AVAILABLE"));
 
@@ -217,18 +217,18 @@ class ServiceRequestApiIntegrationTests {
         insertAdmin("request-admin");
 
         mockMvc.perform(patch("/api/service-requests/{id}/status", requestId)
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"DONE\"}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"DONE\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("INVALID_STATUS_TRANSITION"));
 
         mockMvc.perform(post("/api/service-requests/{id}/cancel", requestId)
-                        .with(customer(other)).with(csrf()))
+                .with(customer(other)).with(csrf()))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(post("/api/service-requests/{id}/cancel", requestId)
-                        .with(customer(owner)).with(csrf()))
+                .with(customer(owner)).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
         assertEquals("CUSTOMER", jdbcTemplate.queryForObject(
@@ -236,37 +236,37 @@ class ServiceRequestApiIntegrationTests {
                 String.class,
                 requestId));
         assertEquals(jdbcTemplate.queryForObject(
-                        "SELECT id FROM users WHERE login_identifier = ?",
-                        Long.class,
-                        owner),
+                "SELECT id FROM users WHERE login_identifier = ?",
+                Long.class,
+                owner),
                 jdbcTemplate.queryForObject(
                         "SELECT status_actor_id FROM service_requests WHERE id = ?",
                         Long.class,
                         requestId));
 
         mockMvc.perform(post("/api/service-requests/{id}/cancel", requestId)
-                        .with(customer(owner)).with(csrf()))
+                .with(customer(owner)).with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("INVALID_STATUS_TRANSITION"));
 
         long secondRequestId = createRequest(owner, serviceId, accountId);
         mockMvc.perform(patch("/api/service-requests/{id}/status", secondRequestId)
-                        .with(admin())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"IN_PROGRESS\"}"))
+                .with(admin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"IN_PROGRESS\"}"))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(patch("/api/service-requests/{id}/status", secondRequestId)
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"IN_PROGRESS\"}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"IN_PROGRESS\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
 
         mockMvc.perform(patch("/api/service-requests/{id}/status", secondRequestId)
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"DONE\"}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"DONE\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DONE"));
         assertEquals("ADMIN", jdbcTemplate.queryForObject(
@@ -274,17 +274,17 @@ class ServiceRequestApiIntegrationTests {
                 String.class,
                 secondRequestId));
         assertEquals(jdbcTemplate.queryForObject(
-                        "SELECT id FROM users WHERE login_identifier = 'request-admin'",
-                        Long.class),
+                "SELECT id FROM users WHERE login_identifier = 'request-admin'",
+                Long.class),
                 jdbcTemplate.queryForObject(
                         "SELECT status_actor_id FROM service_requests WHERE id = ?",
                         Long.class,
                         secondRequestId));
 
         mockMvc.perform(patch("/api/service-requests/{id}/status", secondRequestId)
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"CANCELLED\"}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"CANCELLED\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("INVALID_STATUS_TRANSITION"));
 
@@ -301,12 +301,36 @@ class ServiceRequestApiIntegrationTests {
                         .value(org.hamcrest.Matchers.hasSize(2)));
     }
 
+    @Test
+    @Transactional
+    void responseIncludesCustomerAndGameAccountDisplayNames() throws Exception {
+        String owner = insertCustomer("request-names-" + suffix());
+        long accountId = insertAccount(owner, "ACTIVE");
+        long serviceId = insertService(
+                "Named service", "1000", "VND", "day", "PUBLISHED");
+        long requestId = createRequest(owner, serviceId, accountId);
+
+        String accountName = jdbcTemplate.queryForObject(
+                "SELECT name FROM game_accounts WHERE id = ?",
+                String.class,
+                accountId);
+
+        mockMvc.perform(get("/api/service-requests/{id}", requestId)
+                .with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerId").isNumber())
+                .andExpect(jsonPath("$.customerDisplayName")
+                        .value("User " + owner))
+                .andExpect(jsonPath("$.gameAccountId").value(accountId))
+                .andExpect(jsonPath("$.gameAccountName").value(accountName));
+    }
+
     private long createRequest(String email, long serviceId, long accountId)
             throws Exception {
         var result = mockMvc.perform(post("/api/service-requests")
-                        .with(customer(email)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createJson(serviceId, accountId)))
+                .with(customer(email)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createJson(serviceId, accountId)))
                 .andExpect(status().isCreated())
                 .andReturn();
         return Long.parseLong(

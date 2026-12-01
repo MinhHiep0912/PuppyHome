@@ -91,26 +91,26 @@ class InvitationCodeApiIntegrationTests {
         long accountId = insertAccount(owner);
 
         mockMvc.perform(post("/api/game-accounts/{id}/invitation-codes", accountId)
-                        .with(customer(owner)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"ABC123\",\"note\":\"Test\"}"))
+                .with(customer(owner)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"ABC123\",\"note\":\"Test\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.usedByEmployeeId").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$.usedByEmployeeName").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$.usedAt").value(org.hamcrest.Matchers.nullValue()));
 
         mockMvc.perform(get("/api/game-accounts/{id}/invitation-codes", accountId)
-                        .with(customer(other)))
+                .with(customer(other)))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(post("/api/game-accounts/{id}/invitation-codes", accountId)
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"ADMIN-CODE\"}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"ADMIN-CODE\"}"))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/api/game-accounts/{id}/invitation-codes", accountId)
-                        .with(admin()))
+                .with(admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
 
@@ -127,21 +127,21 @@ class InvitationCodeApiIntegrationTests {
         jdbcTemplate.update("UPDATE game_accounts SET status = 'ARCHIVED' WHERE id = ?", accountId);
 
         mockMvc.perform(post("/api/game-accounts/{id}/invitation-codes", accountId)
-                        .with(customer(email)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"NEW-CODE\"}"))
+                .with(customer(email)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"NEW-CODE\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("ACCOUNT_NOT_ACTIVE"));
 
         mockMvc.perform(put("/api/invitation-codes/{codeId}", codeId)
-                        .with(customer(email)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"UPDATED-CODE\",\"note\":\"Da luu tru\"}"))
+                .with(customer(email)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"UPDATED-CODE\",\"note\":\"Da luu tru\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("UPDATED-CODE"));
 
         mockMvc.perform(delete("/api/invitation-codes/{codeId}", codeId)
-                        .with(customer(email)).with(csrf()))
+                .with(customer(email)).with(csrf()))
                 .andExpect(status().isNoContent());
     }
 
@@ -153,20 +153,20 @@ class InvitationCodeApiIntegrationTests {
         long codeId = insertCode(accountId, "DELETE-ME");
 
         mockMvc.perform(delete("/api/invitation-codes/{codeId}", codeId)
-                        .with(customer(email)).with(csrf()))
+                .with(customer(email)).with(csrf()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(delete("/api/invitation-codes/{codeId}", codeId)
-                        .with(customer(email)).with(csrf()))
+                .with(customer(email)).with(csrf()))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/game-accounts/{id}/invitation-codes", accountId)
-                        .with(customer(email)))
+                .with(customer(email)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
         mockMvc.perform(put("/api/invitation-codes/{codeId}", codeId)
-                        .with(customer(email)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"NOPE\"}"))
+                .with(customer(email)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"NOPE\"}"))
                 .andExpect(status().isNotFound());
     }
 
@@ -177,34 +177,34 @@ class InvitationCodeApiIntegrationTests {
         long accountId = insertAccount(email);
 
         mockMvc.perform(post("/api/game-accounts/{id}/invitation-codes", accountId)
-                        .with(customer(email))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"NO-CSRF\"}"))
+                .with(customer(email))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"NO-CSRF\"}"))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/game-accounts/{id}/invitation-codes", accountId)
-                        .with(customer(email)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"   \"}"))
+                .with(customer(email)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"   \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("VALIDATION_ERROR"));
 
         mockMvc.perform(post("/api/game-accounts/{id}/invitation-codes", accountId)
-                        .with(customer(email)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"" + "x".repeat(129) + "\"}"))
+                .with(customer(email)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"" + "x".repeat(129) + "\"}"))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/game-accounts/{id}/invitation-codes", accountId)
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"ADMIN-WORKS\"}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"ADMIN-WORKS\"}"))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/game-accounts")
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Forbidden root mutation\"}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Forbidden root mutation\"}"))
                 .andExpect(status().isForbidden());
     }
 
@@ -218,32 +218,32 @@ class InvitationCodeApiIntegrationTests {
 
         long freshCodeId = insertCode(accountId, "EMPLOYEE-NOT-FOUND");
         mockMvc.perform(post("/api/invitation-codes/{codeId}/mark-used", freshCodeId)
-                        .with(customer(email)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"employeeId\":" + employeeId + "}"))
+                .with(customer(email)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"employeeId\":" + employeeId + "}"))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/invitation-codes/{codeId}/mark-used", freshCodeId)
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"employeeId\":" + employeeId + "}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"employeeId\":" + employeeId + "}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usedByEmployeeId").value(employeeId))
                 .andExpect(jsonPath("$.usedByEmployeeName").value("Nguyen Employee"))
                 .andExpect(jsonPath("$.usedAt").exists());
 
         mockMvc.perform(post("/api/invitation-codes/{codeId}/mark-used", freshCodeId)
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"employeeId\":" + employeeId + "}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"employeeId\":" + employeeId + "}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("CODE_ALREADY_USED"));
 
         long missingEmployeeCodeId = insertCode(accountId, "MISSING-EMPLOYEE");
         mockMvc.perform(post("/api/invitation-codes/{codeId}/mark-used", missingEmployeeCodeId)
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"employeeId\":999999999}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"employeeId\":999999999}"))
                 .andExpect(status().isNotFound());
     }
 
@@ -259,22 +259,22 @@ class InvitationCodeApiIntegrationTests {
         long otherEmployeeId = insertEmployee("EMP-OTHER-" + suffix(), "Other Employee");
 
         mockMvc.perform(post("/api/invitation-codes/{codeId}/mark-used", ownCodeId)
-                        .with(user(ownCode).roles("EMPLOYEE")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"employeeId\":" + otherEmployeeId + "}"))
+                .with(user(ownCode).roles("EMPLOYEE")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"employeeId\":" + otherEmployeeId + "}"))
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(post("/api/invitation-codes/{codeId}/mark-used", ownCodeId)
-                        .with(user(ownCode).roles("EMPLOYEE")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"employeeId\":" + employeeId + "}"))
+                .with(user(ownCode).roles("EMPLOYEE")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"employeeId\":" + employeeId + "}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usedByEmployeeId").value(employeeId));
 
         mockMvc.perform(post("/api/invitation-codes/{codeId}/mark-used", otherCodeId)
-                        .with(user(ownCode).roles("EMPLOYEE")).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"employeeId\":" + employeeId + "}"))
+                .with(user(ownCode).roles("EMPLOYEE")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"employeeId\":" + employeeId + "}"))
                 .andExpect(status().isOk());
     }
 
@@ -290,20 +290,20 @@ class InvitationCodeApiIntegrationTests {
                 .andExpect(jsonPath("$[*].id").exists());
 
         mockMvc.perform(post("/api/admin/employees")
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"employeeCode\":\"EMP-NEW-" + suffix()
-                                + "\",\"displayName\":\"Employee New\","
-                                + "\"password\":\"TempPass123\"}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"employeeCode\":\"EMP-NEW-" + suffix()
+                        + "\",\"displayName\":\"Employee New\","
+                        + "\"password\":\"TempPass123\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.workStatus").value("ACTIVE"));
 
         mockMvc.perform(post("/api/admin/employees")
-                        .with(admin()).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"employeeCode\":\"" + duplicateCode
-                                + "\",\"displayName\":\"Duplicate\","
-                                + "\"password\":\"TempPass123\"}"))
+                .with(admin()).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"employeeCode\":\"" + duplicateCode
+                        + "\",\"displayName\":\"Duplicate\","
+                        + "\"password\":\"TempPass123\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("EMPLOYEE_CODE_EXISTS"));
     }
