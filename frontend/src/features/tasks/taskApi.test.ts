@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { claimTask, getTasks, reassignTask } from "./taskApi";
+import { claimTask, getTask, getTasks, reassignTask } from "./taskApi";
 
 const taskPayload = {
   id: 5,
@@ -10,6 +10,7 @@ const taskPayload = {
   currentAssigneeId: null,
   assigneeDisplayName: null,
   deadlineAt: null,
+  gameAccountName: "TK test",
   createdAt: "2026-01-01T00:00:00",
   updatedAt: "2026-01-01T00:00:00",
 };
@@ -32,9 +33,60 @@ describe("taskApi", () => {
     );
   });
 
+  it("fetches tasks with assignee and unassigned filters", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() => Promise.resolve(Response.json([])));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getTasks("", { assigneeId: 9 });
+    await getTasks("", { unassigned: true });
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "/api/tasks?assigneeId=9",
+      expect.anything(),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/api/tasks?unassigned=true",
+      expect.anything(),
+    );
+  });
+
+  it("fetches task detail with invitation codes", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      Response.json({
+        ...taskPayload,
+        gameAccountId: 12,
+        invitationCodes: [
+          {
+            id: 3,
+            code: "ABC",
+            note: null,
+            relation: "UNUSED",
+            usedByDisplayName: null,
+            usedAt: null,
+          },
+        ],
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const detail = await getTask(5);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/tasks/5",
+      expect.objectContaining({ method: "GET" }),
+    );
+    expect(detail.gameAccountId).toBe(12);
+    expect(detail.invitationCodes[0]?.relation).toBe("UNUSED");
+  });
+
   it("claims a task with CSRF header", async () => {
     document.cookie = "XSRF-TOKEN=csrf-token";
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(
         Response.json({ ...taskPayload, status: "IN_PROGRESS" }),
@@ -57,7 +109,8 @@ describe("taskApi", () => {
 
   it("reassigns with assignee and reason body", async () => {
     document.cookie = "XSRF-TOKEN=csrf-token";
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(Response.json(taskPayload));
     vi.stubGlobal("fetch", fetchMock);
@@ -76,7 +129,8 @@ describe("taskApi", () => {
 
   it("surfaces conflict errors", async () => {
     document.cookie = "XSRF-TOKEN=csrf-token";
-    const fetchMock = vi.fn()
+    const fetchMock = vi
+      .fn()
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(
         Response.json({ detail: "TASK_ALREADY_CLAIMED" }, { status: 409 }),

@@ -29,7 +29,9 @@ vi.mock("./serviceRequestApi", () => ({
 const request: ServiceRequest = {
   id: 1,
   customerId: 7,
+  customerDisplayName: "Khách A",
   gameAccountId: 12,
+  gameAccountName: "Tài khoản A",
   serviceId: 4,
   snapshotServiceName: "Chăm sóc",
   snapshotPriceAmount: 125000,
@@ -122,28 +124,37 @@ describe("ServiceRequestsPage", () => {
 
     expect(await screen.findByText("Đã hủy")).toBeInTheDocument();
     expect(cancelServiceRequest).toHaveBeenCalledWith(1);
-    expect(screen.queryByRole("button", { name: "Hủy" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Hủy" }),
+    ).not.toBeInTheDocument();
   });
 
   it("shows only valid Admin transitions and applies the response", async () => {
     render(<ServiceRequestsPage isAdmin />);
     const row = await screen.findByRole("row", { name: /Chăm sóc/ });
 
-    expect(within(row).getByRole("button", { name: "Đang thực hiện" }))
-      .toBeInTheDocument();
-    expect(within(row).getByRole("button", { name: "Đã hủy" }))
-      .toBeInTheDocument();
-    expect(within(row).queryByRole("button", { name: "Hoàn tất" }))
-      .not.toBeInTheDocument();
+    expect(
+      within(row).getByRole("button", { name: "Đang thực hiện" }),
+    ).toBeInTheDocument();
+    expect(
+      within(row).getByRole("button", { name: "Đã hủy" }),
+    ).toBeInTheDocument();
+    expect(
+      within(row).queryByRole("button", { name: "Hoàn tất" }),
+    ).not.toBeInTheDocument();
 
-    fireEvent.click(within(row).getByRole("button", { name: "Đang thực hiện" }));
-    expect(await screen.findByText("Đã cập nhật trạng thái yêu cầu #1."))
-      .toBeInTheDocument();
-    expect(await within(row).findByRole("button", { name: "Hoàn tất" }))
-      .toBeInTheDocument();
+    fireEvent.click(
+      within(row).getByRole("button", { name: "Đang thực hiện" }),
+    );
+    expect(
+      await screen.findByText("Đã cập nhật trạng thái yêu cầu #1."),
+    ).toBeInTheDocument();
+    expect(
+      await within(row).findByRole("button", { name: "Hoàn tất" }),
+    ).toBeInTheDocument();
     expect(updateServiceRequestStatus).toHaveBeenCalledWith(1, "IN_PROGRESS");
     expect(getPublishedServices).not.toHaveBeenCalled();
-    expect(getGameAccounts).toHaveBeenCalledOnce();
+    expect(getGameAccounts).not.toHaveBeenCalled();
   });
 
   it("shows API failures and offers retry", async () => {
@@ -154,7 +165,8 @@ describe("ServiceRequestsPage", () => {
     render(<ServiceRequestsPage isAdmin />);
     expect(await screen.findByText("Không kết nối được")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Thử tải lại" }));
-    expect(await screen.findByText("Chưa có yêu cầu dịch vụ."))
-      .toBeInTheDocument();
+    expect(
+      await screen.findByText("Chưa có yêu cầu dịch vụ."),
+    ).toBeInTheDocument();
   });
 });
