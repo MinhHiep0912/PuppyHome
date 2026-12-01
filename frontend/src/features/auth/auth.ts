@@ -1,5 +1,6 @@
 export interface AuthenticatedUser {
   username: string;
+  userId?: number | null;
   authorities: string[];
 }
 

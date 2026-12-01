@@ -43,7 +43,8 @@ export function EmployeesPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [createForm, setCreateForm] = useState<CreateFormValues>(EMPTY_CREATE_FORM);
+  const [createForm, setCreateForm] =
+    useState<CreateFormValues>(EMPTY_CREATE_FORM);
   const [isCreating, setIsCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -93,7 +94,9 @@ export function EmployeesPage() {
     }
   }
 
-  async function handleCreate(event: FormEvent<HTMLFormElement>): Promise<void> {
+  async function handleCreate(
+    event: FormEvent<HTMLFormElement>,
+  ): Promise<void> {
     event.preventDefault();
     setIsCreating(true);
     setCreateError(null);
@@ -178,12 +181,16 @@ export function EmployeesPage() {
           <p className="guest-eyebrow">QUẢN TRỊ</p>
           <h1 id="employees-heading">Nhân viên</h1>
           <p>
-            Tạo tài khoản đăng nhập cho nhân viên và quản lý trạng thái làm việc.
+            Tạo tài khoản đăng nhập cho nhân viên và quản lý trạng thái làm
+            việc.
           </p>
         </div>
       </header>
 
-      <section className="employees__form-panel" aria-labelledby="employee-create-heading">
+      <section
+        className="employees__form-panel"
+        aria-labelledby="employee-create-heading"
+      >
         <h2 id="employee-create-heading">Tạo tài khoản nhân viên</h2>
         <form className="employees__form" onSubmit={handleCreate}>
           <label>
@@ -256,106 +263,115 @@ export function EmployeesPage() {
         {createError && <ErrorBadge message={createError} />}
       </section>
 
-      <section className="employees__table-panel" aria-labelledby="employee-list-heading">
+      <section
+        className="employees__table-panel"
+        aria-labelledby="employee-list-heading"
+      >
         <h2 id="employee-list-heading">Danh sách nhân viên</h2>
         {actionError && <ErrorBadge message={actionError} />}
         {employees.length === 0 ? (
           <p>Chưa có nhân viên nào.</p>
         ) : (
-          <table className="employees__table">
-            <thead>
-              <tr>
-                <th>Mã</th>
-                <th>Tên hiển thị</th>
-                <th>Trạng thái</th>
-                <th>Mật khẩu mới</th>
-                <th>Thao tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {employees.map((employee) => (
-                <tr key={employee.id}>
-                  {editingId === employee.id ? (
-                    <>
-                      <td>{employee.employeeCode}</td>
-                      <td>
-                        <input
-                          value={editForm.displayName}
-                          onChange={(event) =>
-                            setEditForm((current) => ({
-                              ...current,
-                              displayName: event.target.value,
-                            }))
-                          }
-                          maxLength={128}
-                          disabled={isSaving}
-                        />
-                      </td>
-                      <td>
-                        <select
-                          value={editForm.workStatus}
-                          onChange={(event) =>
-                            setEditForm((current) => ({
-                              ...current,
-                              workStatus: event.target.value as EmployeeWorkStatus,
-                            }))
-                          }
-                          disabled={isSaving}
-                        >
-                          <option value="ACTIVE">Đang làm</option>
-                          <option value="INACTIVE">Ngừng làm</option>
-                        </select>
-                      </td>
-                      <td>
-                        <input
-                          type="password"
-                          placeholder="Mật khẩu mới (để trống nếu giữ nguyên)"
-                          value={editForm.password}
-                          onChange={(event) =>
-                            setEditForm((current) => ({
-                              ...current,
-                              password: event.target.value,
-                            }))
-                          }
-                          minLength={8}
-                          maxLength={128}
-                          disabled={isSaving}
-                        />
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          disabled={isSaving}
-                          onClick={() => void handleSaveEdit(employee)}
-                        >
-                          {isSaving ? "Đang lưu..." : "Lưu"}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={isSaving}
-                          onClick={() => setEditingId(null)}
-                        >
-                          Hủy
-                        </button>
-                      </td>
-                    </>
-                  ) : (
-                    <>
-                      <td>{employee.employeeCode}</td>
-                      <td>{employee.displayName}</td>
-                      <td>{workStatusLabel(employee.workStatus)}</td>
-                      <td>—</td>
-                      <td>
-                        <button type="button" onClick={() => startEdit(employee)}>
-                          Chỉnh sửa
-                        </button>
-                      </td>
-                    </>
-                  )}
+          <div className="employees__table-scroll">
+            <table className="employees__table">
+              <thead>
+                <tr>
+                  <th>Mã</th>
+                  <th>Tên hiển thị</th>
+                  <th>Trạng thái</th>
+                  <th>Mật khẩu mới</th>
+                  <th>Thao tác</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {employees.map((employee) => (
+                  <tr key={employee.id}>
+                    {editingId === employee.id ? (
+                      <>
+                        <td>{employee.employeeCode}</td>
+                        <td>
+                          <input
+                            value={editForm.displayName}
+                            onChange={(event) =>
+                              setEditForm((current) => ({
+                                ...current,
+                                displayName: event.target.value,
+                              }))
+                            }
+                            maxLength={128}
+                            disabled={isSaving}
+                          />
+                        </td>
+                        <td>
+                          <select
+                            value={editForm.workStatus}
+                            onChange={(event) =>
+                              setEditForm((current) => ({
+                                ...current,
+                                workStatus: event.target
+                                  .value as EmployeeWorkStatus,
+                              }))
+                            }
+                            disabled={isSaving}
+                          >
+                            <option value="ACTIVE">Đang làm</option>
+                            <option value="INACTIVE">Ngừng làm</option>
+                          </select>
+                        </td>
+                        <td>
+                          <input
+                            type="password"
+                            placeholder="Mật khẩu mới (để trống nếu giữ nguyên)"
+                            value={editForm.password}
+                            onChange={(event) =>
+                              setEditForm((current) => ({
+                                ...current,
+                                password: event.target.value,
+                              }))
+                            }
+                            minLength={8}
+                            maxLength={128}
+                            disabled={isSaving}
+                          />
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => void handleSaveEdit(employee)}
+                          >
+                            {isSaving ? "Đang lưu..." : "Lưu"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => setEditingId(null)}
+                          >
+                            Hủy
+                          </button>
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td>{employee.employeeCode}</td>
+                        <td>{employee.displayName}</td>
+                        <td>{workStatusLabel(employee.workStatus)}</td>
+                        <td>—</td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() => startEdit(employee)}
+                          >
+                            Chỉnh sửa
+                          </button>
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </section>

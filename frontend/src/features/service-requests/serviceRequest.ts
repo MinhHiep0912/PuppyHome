@@ -1,13 +1,11 @@
-export type ServiceRequestStatus =
-  | "NEW"
-  | "IN_PROGRESS"
-  | "DONE"
-  | "CANCELLED";
+export type ServiceRequestStatus = "NEW" | "IN_PROGRESS" | "DONE" | "CANCELLED";
 
 export interface ServiceRequest {
   id: number;
   customerId: number;
+  customerDisplayName: string | null;
   gameAccountId: number;
+  gameAccountName: string | null;
   serviceId: number;
   snapshotServiceName: string;
   snapshotPriceAmount: number;

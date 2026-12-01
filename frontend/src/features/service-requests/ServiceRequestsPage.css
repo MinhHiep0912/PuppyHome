@@ -1,5 +1,6 @@
 .service-requests {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   padding: 8px 0 16px;
   color: var(--text-body);
@@ -114,6 +115,7 @@
 .service-requests__table-wrap {
   overflow-x: auto;
   margin-top: 16px;
+  min-width: 0;
 }
 
 .service-requests table {

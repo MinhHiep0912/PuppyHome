@@ -11,25 +11,20 @@ import {
   getServiceRequests,
   updateServiceRequestStatus,
 } from "./serviceRequestApi";
-import type {
-  ServiceRequest,
-  ServiceRequestStatus,
-} from "./serviceRequest";
+import type { ServiceRequest, ServiceRequestStatus } from "./serviceRequest";
 import "./ServiceRequestsPage.css";
 
 interface ServiceRequestsPageProps {
   isAdmin: boolean;
 }
 
-const ADMIN_TRANSITIONS: Record<
-  ServiceRequestStatus,
-  ServiceRequestStatus[]
-> = {
-  NEW: ["IN_PROGRESS", "CANCELLED"],
-  IN_PROGRESS: ["DONE", "CANCELLED"],
-  DONE: [],
-  CANCELLED: [],
-};
+const ADMIN_TRANSITIONS: Record<ServiceRequestStatus, ServiceRequestStatus[]> =
+  {
+    NEW: ["IN_PROGRESS", "CANCELLED"],
+    IN_PROGRESS: ["DONE", "CANCELLED"],
+    DONE: [],
+    CANCELLED: [],
+  };
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error
@@ -54,9 +49,7 @@ function statusLabel(status: ServiceRequestStatus): string {
   }
 }
 
-export function ServiceRequestsPage({
-  isAdmin,
-}: ServiceRequestsPageProps) {
+export function ServiceRequestsPage({ isAdmin }: ServiceRequestsPageProps) {
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [accounts, setAccounts] = useState<GameAccount[]>([]);
@@ -81,10 +74,8 @@ export function ServiceRequestsPage({
       try {
         const requestData = await getServiceRequests();
         if (isAdmin) {
-          const accountData = await getGameAccounts();
           if (!cancelled) {
             setRequests(requestData);
-            setAccounts(accountData);
           }
         } else {
           const [serviceData, accountData] = await Promise.all([
@@ -93,7 +84,9 @@ export function ServiceRequestsPage({
           ]);
           if (!cancelled) {
             setRequests(requestData);
-            setServices(serviceData.filter((service) => service.priceAmount !== null));
+            setServices(
+              serviceData.filter((service) => service.priceAmount !== null),
+            );
             setAccounts(accountData);
           }
         }
@@ -126,7 +119,9 @@ export function ServiceRequestsPage({
         requestedStartAt: requestedStartAt || null,
         notes: notes.trim() || null,
       });
-      setRequests((current) => [...current, created].sort((a, b) => a.id - b.id));
+      setRequests((current) =>
+        [...current, created].sort((a, b) => a.id - b.id),
+      );
       setNotice("Đã gửi yêu cầu dịch vụ.");
       setServiceId("");
       setGameAccountId("");
@@ -146,7 +141,7 @@ export function ServiceRequestsPage({
     try {
       const updated = await cancelServiceRequest(request.id);
       setRequests((current) =>
-        current.map((item) => item.id === updated.id ? updated : item),
+        current.map((item) => (item.id === updated.id ? updated : item)),
       );
       setNotice(`Đã hủy yêu cầu #${request.id}.`);
     } catch (error: unknown) {
@@ -166,7 +161,7 @@ export function ServiceRequestsPage({
     try {
       const updated = await updateServiceRequestStatus(request.id, status);
       setRequests((current) =>
-        current.map((item) => item.id === updated.id ? updated : item),
+        current.map((item) => (item.id === updated.id ? updated : item)),
       );
       setNotice(`Đã cập nhật trạng thái yêu cầu #${request.id}.`);
     } catch (error: unknown) {
@@ -181,7 +176,10 @@ export function ServiceRequestsPage({
     : "Yêu cầu dịch vụ của tôi";
 
   return (
-    <section className="service-requests" aria-labelledby="service-requests-heading">
+    <section
+      className="service-requests"
+      aria-labelledby="service-requests-heading"
+    >
       <header className="service-requests__heading">
         <p className="service-requests__eyebrow">
           {isAdmin ? "QUẢN TRỊ" : "DỊCH VỤ"}
@@ -194,7 +192,11 @@ export function ServiceRequestsPage({
         </p>
       </header>
 
-      {notice && <p className="service-requests__notice" role="status">{notice}</p>}
+      {notice && (
+        <p className="service-requests__notice" role="status">
+          {notice}
+        </p>
+      )}
       {actionError && <ErrorBadge message={actionError} />}
 
       {isLoading && (
@@ -205,7 +207,10 @@ export function ServiceRequestsPage({
 
       {!isLoading && loadError && (
         <ErrorBadge message={loadError}>
-          <button type="button" onClick={() => setRetryKey((current) => current + 1)}>
+          <button
+            type="button"
+            onClick={() => setRetryKey((current) => current + 1)}
+          >
             Thử tải lại
           </button>
         </ErrorBadge>
@@ -227,7 +232,8 @@ export function ServiceRequestsPage({
                   <option value="">Chọn dịch vụ có giá</option>
                   {services.map((service) => (
                     <option key={service.id} value={service.id}>
-                      {service.name} — {formatServicePrice(
+                      {service.name} —{" "}
+                      {formatServicePrice(
                         service.priceAmount,
                         service.priceCurrency,
                         service.priceUnit,
@@ -246,11 +252,13 @@ export function ServiceRequestsPage({
                   disabled={isSaving || accounts.length === 0}
                 >
                   <option value="">Chọn tài khoản đang hoạt động</option>
-                  {accounts.filter((account) => account.status === "ACTIVE").map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.name}
-                    </option>
-                  ))}
+                  {accounts
+                    .filter((account) => account.status === "ACTIVE")
+                    .map((account) => (
+                      <option key={account.id} value={account.id}>
+                        {account.name}
+                      </option>
+                    ))}
                 </select>
               </label>
               <label>
@@ -277,19 +285,25 @@ export function ServiceRequestsPage({
               )}
               {accounts.length === 0 && (
                 <p className="service-requests__hint">
-                  Hãy tạo hoặc khôi phục một tài khoản game trước khi gửi yêu cầu.
+                  Hãy tạo hoặc khôi phục một tài khoản game trước khi gửi yêu
+                  cầu.
                 </p>
               )}
               <button
                 type="submit"
-                disabled={isSaving || services.length === 0 || accounts.length === 0}
+                disabled={
+                  isSaving || services.length === 0 || accounts.length === 0
+                }
               >
                 {isSaving ? "Đang gửi..." : "Gửi yêu cầu"}
               </button>
             </form>
           )}
 
-          <section className="service-requests__list" aria-labelledby="request-list-heading">
+          <section
+            className="service-requests__list"
+            aria-labelledby="request-list-heading"
+          >
             <h2 id="request-list-heading">
               {isAdmin ? "Tất cả yêu cầu" : "Lịch sử yêu cầu"}
             </h2>
@@ -318,22 +332,35 @@ export function ServiceRequestsPage({
                           #{request.id}
                           <small>{formatDate(request.createdAt)}</small>
                           {request.requestedStartAt && (
-                            <small>Mong muốn: {formatDate(request.requestedStartAt)}</small>
+                            <small>
+                              Mong muốn: {formatDate(request.requestedStartAt)}
+                            </small>
                           )}
                         </td>
-                        {isAdmin && <td>{request.customerId}</td>}
+                        {isAdmin && (
+                          <td>
+                            {request.customerDisplayName ??
+                              `#${request.customerId}`}
+                            <small>Khách hàng #{request.customerId}</small>
+                          </td>
+                        )}
                         <td>
                           <strong>{request.snapshotServiceName}</strong>
-                          <small>{formatServicePrice(
-                            request.snapshotPriceAmount,
-                            request.snapshotCurrency,
-                            request.snapshotPriceUnit,
-                            "VND",
-                          )}</small>
+                          <small>
+                            {formatServicePrice(
+                              request.snapshotPriceAmount,
+                              request.snapshotCurrency,
+                              request.snapshotPriceUnit,
+                              "VND",
+                            )}
+                          </small>
                         </td>
                         <td>
-                          {accounts.find((account) => account.id === request.gameAccountId)?.name
-                            ?? `#${request.gameAccountId}`}
+                          {request.gameAccountName ??
+                            accounts.find(
+                              (account) => account.id === request.gameAccountId,
+                            )?.name ??
+                            `#${request.gameAccountId}`}
                           {request.notes && <small>{request.notes}</small>}
                         </td>
                         <td>
@@ -341,7 +368,9 @@ export function ServiceRequestsPage({
                           <small>đến {formatDate(request.endAt)}</small>
                         </td>
                         <td>
-                          <span className={`service-request-status service-request-status--${request.status.toLowerCase()}`}>
+                          <span
+                            className={`service-request-status service-request-status--${request.status.toLowerCase()}`}
+                          >
                             {statusLabel(request.status)}
                           </span>
                         </td>
@@ -353,19 +382,29 @@ export function ServiceRequestsPage({
                                 disabled={pendingRequestId === request.id}
                                 onClick={() => void handleCancel(request)}
                               >
-                                {pendingRequestId === request.id ? "Đang hủy..." : "Hủy"}
+                                {pendingRequestId === request.id
+                                  ? "Đang hủy..."
+                                  : "Hủy"}
                               </button>
                             )}
-                            {isAdmin && ADMIN_TRANSITIONS[request.status].map((nextStatus) => (
-                              <button
-                                key={nextStatus}
-                                type="button"
-                                disabled={pendingRequestId === request.id}
-                                onClick={() => void handleStatusChange(request, nextStatus)}
-                              >
-                                {statusLabel(nextStatus)}
-                              </button>
-                            ))}
+                            {isAdmin &&
+                              ADMIN_TRANSITIONS[request.status].map(
+                                (nextStatus) => (
+                                  <button
+                                    key={nextStatus}
+                                    type="button"
+                                    disabled={pendingRequestId === request.id}
+                                    onClick={() =>
+                                      void handleStatusChange(
+                                        request,
+                                        nextStatus,
+                                      )
+                                    }
+                                  >
+                                    {statusLabel(nextStatus)}
+                                  </button>
+                                ),
+                              )}
                           </div>
                         </td>
                       </tr>

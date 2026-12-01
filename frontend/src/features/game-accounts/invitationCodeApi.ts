@@ -1,7 +1,4 @@
-import {
-  fetchCsrfToken,
-  getResponseErrorMessage,
-} from "../auth/authApi";
+import { fetchCsrfToken, getResponseErrorMessage } from "../auth/authApi";
 import type { InvitationCode, InvitationCodeInput } from "./invitationCode";
 
 const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
@@ -77,6 +74,21 @@ export async function updateInvitationCode(
       body: JSON.stringify(input),
     },
     "Không thể cập nhật mã mời.",
+  );
+}
+
+export async function markInvitationCodeUsed(
+  codeId: number,
+  employeeId: number,
+): Promise<InvitationCode> {
+  return handleMutation(
+    `/api/invitation-codes/${codeId}/mark-used`,
+    {
+      method: "POST",
+      headers: await mutationHeaders(),
+      body: JSON.stringify({ employeeId }),
+    },
+    "Không thể đánh dấu đã sử dụng mã mời.",
   );
 }
 

@@ -1,18 +1,18 @@
-import {
-  fetchCsrfToken,
-  getResponseErrorMessage,
-} from "../auth/authApi";
-import type { Task, TaskHistoryEntry, TaskReassignInput, TaskStatus } from "./task";
+import { fetchCsrfToken, getResponseErrorMessage } from "../auth/authApi";
+import type {
+  Task,
+  TaskDetail,
+  TaskHistoryEntry,
+  TaskReassignInput,
+  TaskStatus,
+} from "./task";
 
 const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
 
 export class TaskApiError extends Error {
   public readonly status: number;
 
-  constructor(
-    message: string,
-    status: number,
-  ) {
+  constructor(message: string, status: number) {
     super(message);
     this.name = "TaskApiError";
     this.status = status;
@@ -29,10 +29,7 @@ async function throwResponseError(
   );
 }
 
-async function sendMutation(
-  url: string,
-  body?: unknown,
-): Promise<Response> {
+async function sendMutation(url: string, body?: unknown): Promise<Response> {
   const csrfToken = await fetchCsrfToken();
   const headers: Record<string, string> = {
     [CSRF_HEADER_NAME]: csrfToken,
@@ -50,14 +47,35 @@ async function sendMutation(
   });
 
   if (!response.ok) {
-    await throwResponseError(response, "Thao tác với công việc không thành công.");
+    await throwResponseError(
+      response,
+      "Thao tác với công việc không thành công.",
+    );
   }
 
   return response;
 }
 
-export async function getTasks(status?: TaskStatus | ""): Promise<Task[]> {
-  const query = status ? `?status=${encodeURIComponent(status)}` : "";
+export interface TaskListFilters {
+  assigneeId?: number | null;
+  unassigned?: boolean;
+}
+
+export async function getTasks(
+  status?: TaskStatus | "",
+  filters?: TaskListFilters,
+): Promise<Task[]> {
+  const params = new URLSearchParams();
+  if (status) {
+    params.set("status", status);
+  }
+  if (filters?.assigneeId != null) {
+    params.set("assigneeId", String(filters.assigneeId));
+  }
+  if (filters?.unassigned) {
+    params.set("unassigned", "true");
+  }
+  const query = params.size > 0 ? `?${params.toString()}` : "";
   const response = await fetch(`/api/tasks${query}`, {
     method: "GET",
     credentials: "same-origin",
@@ -70,7 +88,22 @@ export async function getTasks(status?: TaskStatus | ""): Promise<Task[]> {
   return (await response.json()) as Task[];
 }
 
-export async function getTaskHistory(taskId: number): Promise<TaskHistoryEntry[]> {
+export async function getTask(taskId: number): Promise<TaskDetail> {
+  const response = await fetch(`/api/tasks/${taskId}`, {
+    method: "GET",
+    credentials: "same-origin",
+  });
+
+  if (!response.ok) {
+    await throwResponseError(response, "Không thể tải chi tiết công việc.");
+  }
+
+  return (await response.json()) as TaskDetail;
+}
+
+export async function getTaskHistory(
+  taskId: number,
+): Promise<TaskHistoryEntry[]> {
   const response = await fetch(`/api/tasks/${taskId}/history`, {
     method: "GET",
     credentials: "same-origin",

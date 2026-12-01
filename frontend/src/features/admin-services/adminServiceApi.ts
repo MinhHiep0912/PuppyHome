@@ -1,18 +1,16 @@
-import {
-  fetchCsrfToken,
-  getResponseErrorMessage,
-} from "../auth/authApi";
-import type { AdminService, ServiceStatus, ServiceUpsertInput } from "./adminService";
+import { fetchCsrfToken, getResponseErrorMessage } from "../auth/authApi";
+import type {
+  AdminService,
+  ServiceStatus,
+  ServiceUpsertInput,
+} from "./adminService";
 
 const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
 
 export class AdminServiceApiError extends Error {
   public readonly status: number;
 
-  constructor(
-    message: string,
-    status: number,
-  ) {
+  constructor(message: string, status: number) {
     super(message);
     this.name = "AdminServiceApiError";
     this.status = status;
@@ -51,7 +49,10 @@ async function sendMutation(
   });
 
   if (!response.ok) {
-    await throwResponseError(response, "Thao tác với dịch vụ không thành công.");
+    await throwResponseError(
+      response,
+      "Thao tác với dịch vụ không thành công.",
+    );
   }
 
   return response;
@@ -73,11 +74,7 @@ export async function getAdminServices(): Promise<AdminService[]> {
 export async function createAdminService(
   service: ServiceUpsertInput,
 ): Promise<AdminService> {
-  const response = await sendMutation(
-    "/api/admin/services",
-    "POST",
-    service,
-  );
+  const response = await sendMutation("/api/admin/services", "POST", service);
   return (await response.json()) as AdminService;
 }
 

@@ -16,8 +16,28 @@ export interface Task {
   currentAssigneeId: number | null;
   assigneeDisplayName: string | null;
   deadlineAt: string | null;
+  gameAccountName: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export type TaskInvitationCodeRelation =
+  | "UNUSED"
+  | "USED_BY_ME"
+  | "USED_BY_OTHER";
+
+export interface TaskInvitationCode {
+  id: number;
+  code: string;
+  note: string | null;
+  relation: TaskInvitationCodeRelation;
+  usedByDisplayName: string | null;
+  usedAt: string | null;
+}
+
+export interface TaskDetail extends Task {
+  gameAccountId: number;
+  invitationCodes: TaskInvitationCode[];
 }
 
 export interface TaskHistoryEntry {
