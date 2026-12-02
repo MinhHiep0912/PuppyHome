@@ -121,6 +121,10 @@ public class ServiceRequestEntity {
         this.statusActorId = actorId;
     }
 
+    public void extendEndAt(LocalDateTime newEndAt) {
+        this.endAt = newEndAt;
+    }
+
     public Long getId() {
         return id;
     }

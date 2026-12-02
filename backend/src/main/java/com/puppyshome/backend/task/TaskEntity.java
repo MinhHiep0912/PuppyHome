@@ -97,6 +97,10 @@ public class TaskEntity {
         this.status = STATUS_CANCELLED;
     }
 
+    public void updateDeadlineAt(LocalDateTime deadlineAt) {
+        this.deadlineAt = deadlineAt;
+    }
+
     public Long getId() {
         return id;
     }

@@ -79,6 +79,14 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
                         .requestMatchers(
                                 HttpMethod.POST,
+                                "/api/service-requests/*/fulfillments")
+                        .hasAnyRole("ADMIN", "EMPLOYEE")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/service-requests/*/fulfillment-decisions")
+                        .hasRole("ADMIN")
+                        .requestMatchers(
+                                HttpMethod.POST,
                                 "/api/game-accounts/*/invitation-codes")
                         .hasAnyRole("CUSTOMER", "ADMIN")
                         .requestMatchers(
