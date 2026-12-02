@@ -12,6 +12,7 @@ import { getEmployees } from "../employee/employeeApi";
 import type { Employee } from "../employee/employee";
 import { getCurrentUser } from "../auth/authApi";
 import { markInvitationCodeUsed } from "../game-accounts/invitationCodeApi";
+import { FulfillmentPanel } from "../fulfillments/FulfillmentPanel";
 import { ErrorBadge } from "../shared/ErrorBadge";
 import "./TasksPage.css";
 
@@ -78,6 +79,9 @@ export function TasksPage({ isAdmin }: TasksPageProps) {
   const [detailTaskId, setDetailTaskId] = useState<number | null>(null);
   const [detail, setDetail] = useState<TaskDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [fulfillmentTaskId, setFulfillmentTaskId] = useState<number | null>(
+    null,
+  );
   const [markingCodeId, setMarkingCodeId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reassignTaskId, setReassignTaskId] = useState<number | null>(null);
@@ -439,6 +443,23 @@ export function TasksPage({ isAdmin }: TasksPageProps) {
                       Phân công lại
                     </button>
                   )}
+                {(isAdmin ||
+                  (!isAdmin &&
+                    task.currentAssigneeId !== null &&
+                    task.currentAssigneeId === currentUserId)) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFulfillmentTaskId(
+                        fulfillmentTaskId === task.id ? null : task.id,
+                      )
+                    }
+                  >
+                    {fulfillmentTaskId === task.id
+                      ? "Ẩn fulfillment"
+                      : "Fulfillment"}
+                  </button>
+                )}
                 {canSeeInvitationCodes(task) && (
                   <button
                     type="button"
@@ -508,6 +529,13 @@ export function TasksPage({ isAdmin }: TasksPageProps) {
                     />
                   )}
                 </div>
+              )}
+
+              {fulfillmentTaskId === task.id && (
+                <FulfillmentPanel
+                  serviceRequestId={task.serviceRequestId}
+                  variant={isAdmin ? "admin" : "employee"}
+                />
               )}
 
               {historyTaskId === task.id && (

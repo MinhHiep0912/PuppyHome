@@ -5,6 +5,7 @@ import type { Service } from "../service-catalog/service";
 import { getPublishedServices } from "../service-catalog/serviceApi";
 import { formatServicePrice } from "../service-catalog/price";
 import { ErrorBadge } from "../shared/ErrorBadge";
+import { FulfillmentPanel } from "../fulfillments/FulfillmentPanel";
 import {
   cancelServiceRequest,
   createServiceRequest,
@@ -64,6 +65,9 @@ export function ServiceRequestsPage({ isAdmin }: ServiceRequestsPageProps) {
   const [notes, setNotes] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [pendingRequestId, setPendingRequestId] = useState<number | null>(null);
+  const [fulfillmentRequestId, setFulfillmentRequestId] = useState<
+    number | null
+  >(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -376,6 +380,20 @@ export function ServiceRequestsPage({ isAdmin }: ServiceRequestsPageProps) {
                         </td>
                         <td>
                           <div className="service-requests__actions">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFulfillmentRequestId(
+                                  fulfillmentRequestId === request.id
+                                    ? null
+                                    : request.id,
+                                )
+                              }
+                            >
+                              {fulfillmentRequestId === request.id
+                                ? "Ẩn fulfillment"
+                                : "Fulfillment"}
+                            </button>
                             {!isAdmin && request.status === "NEW" && (
                               <button
                                 type="button"
@@ -414,6 +432,27 @@ export function ServiceRequestsPage({ isAdmin }: ServiceRequestsPageProps) {
               </div>
             )}
           </section>
+
+          {fulfillmentRequestId !== null &&
+            (() => {
+              const request = requests.find(
+                (item) => item.id === fulfillmentRequestId,
+              );
+              if (!request) {
+                return null;
+              }
+              return (
+                <FulfillmentPanel
+                  serviceRequestId={request.id}
+                  variant={isAdmin ? "admin" : "customer"}
+                  requestStatus={request.status}
+                  endAt={request.endAt}
+                  onDecisionRecorded={() =>
+                    setRetryKey((current) => current + 1)
+                  }
+                />
+              );
+            })()}
         </>
       )}
     </section>
