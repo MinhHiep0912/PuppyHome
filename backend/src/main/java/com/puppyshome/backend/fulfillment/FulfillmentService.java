@@ -23,9 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -36,7 +34,6 @@ import java.util.stream.Collectors;
 public class FulfillmentService {
 
     private static final ZoneId APPLICATION_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final LocalTime RESET_TIME = LocalTime.of(15, 0);
 
     private final ServiceRequestRepository serviceRequestRepository;
     private final DailyFulfillmentRepository fulfillmentRepository;
@@ -44,6 +41,7 @@ public class FulfillmentService {
     private final TaskRepository taskRepository;
     private final UserRepository userRepository;
     private final AccessContextResolver accessContextResolver;
+    private final FulfillmentPeriodCalculator periodCalculator;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -54,13 +52,15 @@ public class FulfillmentService {
             FulfillmentCarryOverDecisionRepository decisionRepository,
             TaskRepository taskRepository,
             UserRepository userRepository,
-            AccessContextResolver accessContextResolver) {
+            AccessContextResolver accessContextResolver,
+            FulfillmentPeriodCalculator periodCalculator) {
         this.serviceRequestRepository = serviceRequestRepository;
         this.fulfillmentRepository = fulfillmentRepository;
         this.decisionRepository = decisionRepository;
         this.taskRepository = taskRepository;
         this.userRepository = userRepository;
         this.accessContextResolver = accessContextResolver;
+        this.periodCalculator = periodCalculator;
     }
 
     @Transactional(readOnly = true)
@@ -90,9 +90,9 @@ public class FulfillmentService {
         UserEntity actor = userRepository.findById(context.userId())
                 .orElseThrow(() -> notFound("Không tìm thấy người dùng."));
 
-        List<Period> periods = computePeriods(
+        List<FulfillmentPeriodCalculator.Period> periods = periodCalculator.computePeriods(
                 entity.getStartAt(), entity.getEndAt());
-        Period period = periods.stream()
+        FulfillmentPeriodCalculator.Period period = periods.stream()
                 .filter(candidate -> candidate.serviceDate()
                         .equals(request.serviceDate()))
                 .findFirst()
@@ -239,7 +239,7 @@ public class FulfillmentService {
                         DailyFulfillmentEntity::getServiceDate,
                         Function.identity()));
         LocalDateTime now = nowInApplicationZone();
-        return computePeriods(request.getStartAt(), request.getEndAt())
+        return periodCalculator.computePeriods(request.getStartAt(), request.getEndAt())
                 .stream()
                 .map(period -> toEntryResponse(
                         rowsByDate.get(period.serviceDate()),
@@ -252,7 +252,7 @@ public class FulfillmentService {
     private FulfillmentEntryResponse toEntryResponse(
             DailyFulfillmentEntity entity,
             Long serviceRequestId,
-            Period period,
+            FulfillmentPeriodCalculator.Period period,
             LocalDateTime now) {
         if (entity == null) {
             return pendingEntry(serviceRequestId, period, now);
@@ -276,7 +276,7 @@ public class FulfillmentService {
 
     private FulfillmentEntryResponse pendingEntry(
             Long serviceRequestId,
-            Period period,
+            FulfillmentPeriodCalculator.Period period,
             LocalDateTime now) {
         return new FulfillmentEntryResponse(
                 null,
@@ -307,25 +307,6 @@ public class FulfillmentService {
         return user == null ? null : user.getDisplayName();
     }
 
-    private List<Period> computePeriods(LocalDateTime startAt, LocalDateTime endAt) {
-        List<Period> periods = new ArrayList<>();
-        LocalDateTime cursor = startAt;
-        LocalDate serviceDate = startAt.toLocalDate();
-        while (cursor.isBefore(endAt)) {
-            LocalDateTime boundary = nextResetBoundary(cursor);
-            LocalDateTime periodEnd = boundary.isBefore(endAt) ? boundary : endAt;
-            periods.add(new Period(serviceDate, cursor, periodEnd));
-            cursor = boundary;
-            serviceDate = serviceDate.plusDays(1);
-        }
-        return periods;
-    }
-
-    private LocalDateTime nextResetBoundary(LocalDateTime time) {
-        LocalDateTime candidate = time.toLocalDate().atTime(RESET_TIME);
-        return candidate.isAfter(time) ? candidate : candidate.plusDays(1);
-    }
-
     private String normalizeResult(String result) {
         return result == null || result.isBlank() ? null : result.trim();
     }
@@ -333,12 +314,6 @@ public class FulfillmentService {
     private LocalDateTime nowInApplicationZone() {
         LocalDateTime now = LocalDateTime.now(APPLICATION_ZONE);
         return now.withNano((now.getNano() / 1_000) * 1_000);
-    }
-
-    private record Period(
-            LocalDate serviceDate,
-            LocalDateTime start,
-            LocalDateTime end) {
     }
 
     private ResponseStatusException notFound(String detail) {

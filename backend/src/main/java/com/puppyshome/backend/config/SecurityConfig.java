@@ -86,6 +86,32 @@ public class SecurityConfig {
                                 "/api/service-requests/*/fulfillment-decisions")
                         .hasRole("ADMIN")
                         .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/complaints",
+                                "/api/complaints/**")
+                        .hasAnyRole("CUSTOMER", "EMPLOYEE", "ADMIN")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/service-requests/*/complaints")
+                        .hasRole("CUSTOMER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/complaints/*/evidence",
+                                "/api/complaints/*/messages")
+                        .hasAnyRole("CUSTOMER", "EMPLOYEE", "ADMIN")
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/complaints/*/evidence/*")
+                        .hasRole("ADMIN")
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/admin/complaints/*/status")
+                        .hasRole("ADMIN")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/complaints/*/decisions")
+                        .hasRole("ADMIN")
+                        .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/game-accounts/*/invitation-codes")
                         .hasAnyRole("CUSTOMER", "ADMIN")

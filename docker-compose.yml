@@ -13,7 +13,11 @@ services:
     volumes:
       - db_data:/var/lib/mysql
     healthcheck:
-      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u $$MYSQL_USER -p$$MYSQL_PASSWORD || exit 1" ]
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -u $$MYSQL_USER -p$$MYSQL_PASSWORD || exit 1",
+        ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -34,10 +38,13 @@ services:
       DB_USERNAME: ${DB_USERNAME:-puppy_app}
       DB_PASSWORD: ${DB_PASSWORD:-puppy_secret_password}
       SERVER_PORT: 8080
+      COMPLAINT_STORAGE_DIRECTORY: /var/lib/puppyshome/complaint-evidence
+    volumes:
+      - complaint_evidence:/var/lib/puppyshome/complaint-evidence
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:8080/api/health" ]
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -55,7 +62,7 @@ services:
     ports:
       - "${FRONTEND_PORT:-3000}:80"
     healthcheck:
-      test: [ "CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/" ]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -63,4 +70,6 @@ services:
 
 volumes:
   db_data:
+    driver: local
+  complaint_evidence:
     driver: local
