@@ -9,6 +9,7 @@ type CustomerPage =
   | "news"
   | "game-accounts"
   | "service-requests"
+  | "complaints"
   | "account";
 
 interface CustomerShellProps {
@@ -27,10 +28,31 @@ const navigation: Array<{
   icon: string;
 }> = [
   { page: "overview", href: "/customer/", label: "Tổng quan", icon: "⌂" },
-  { page: "services", href: "/customer/services", label: "Dịch vụ & giá", icon: "▦" },
+  {
+    page: "services",
+    href: "/customer/services",
+    label: "Dịch vụ & giá",
+    icon: "▦",
+  },
   { page: "news", href: "/customer/news", label: "Tin tức", icon: "▤" },
-  { page: "game-accounts", href: "/customer/game-accounts", label: "Tài khoản game", icon: "▣" },
-  { page: "service-requests", href: "/customer/service-requests", label: "Yêu cầu dịch vụ", icon: "◷" },
+  {
+    page: "game-accounts",
+    href: "/customer/game-accounts",
+    label: "Tài khoản game",
+    icon: "▣",
+  },
+  {
+    page: "service-requests",
+    href: "/customer/service-requests",
+    label: "Yêu cầu dịch vụ",
+    icon: "◷",
+  },
+  {
+    page: "complaints",
+    href: "/customer/complaints",
+    label: "Khiếu nại",
+    icon: "✎",
+  },
   { page: "account", href: "/customer/account", label: "Tài khoản", icon: "◎" },
 ];
 
@@ -107,7 +129,10 @@ export function CustomerShell({
           </span>
         </a>
 
-        <nav className="application-shell__nav" aria-label="Điều hướng khách hàng">
+        <nav
+          className="application-shell__nav"
+          aria-label="Điều hướng khách hàng"
+        >
           {navigation.map((item) => (
             <a
               key={item.page}
@@ -138,8 +163,12 @@ export function CustomerShell({
       <div className="application-shell__workspace">
         <header className="application-shell__topbar">
           <div>
-            <span className="application-shell__context">Khu vực khách hàng</span>
-            <strong>{navigation.find((item) => item.page === activePage)?.label}</strong>
+            <span className="application-shell__context">
+              Khu vực khách hàng
+            </span>
+            <strong>
+              {navigation.find((item) => item.page === activePage)?.label}
+            </strong>
           </div>
 
           <div className="application-shell__profile" ref={profileRef}>

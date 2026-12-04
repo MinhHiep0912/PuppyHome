@@ -4,7 +4,7 @@ import "../shell/ApplicationShell.css";
 
 interface EmployeeShellProps {
   employee: Employee;
-  activePage?: "overview" | "tasks";
+  activePage?: "overview" | "tasks" | "complaints";
   isLoggingOut: boolean;
   logoutError: string | null;
   onLogout: () => void;
@@ -84,7 +84,10 @@ export function EmployeeShell({
           </span>
         </a>
 
-        <nav className="application-shell__nav" aria-label="Điều hướng nhân viên">
+        <nav
+          className="application-shell__nav"
+          aria-label="Điều hướng nhân viên"
+        >
           <a
             href="/employee/"
             aria-current={activePage === "overview" ? "page" : undefined}
@@ -101,6 +104,14 @@ export function EmployeeShell({
             <span aria-hidden="true">◷</span>
             Công việc của tôi
           </a>
+          <a
+            href="/employee/complaints"
+            aria-current={activePage === "complaints" ? "page" : undefined}
+            className={`application-shell__nav-item${activePage === "complaints" ? " application-shell__nav-item--active" : ""}`}
+          >
+            <span aria-hidden="true">✎</span>
+            Khiếu nại
+          </a>
         </nav>
 
         <button
@@ -115,9 +126,15 @@ export function EmployeeShell({
       <div className="application-shell__workspace">
         <header className="application-shell__topbar">
           <div>
-            <span className="application-shell__context">Khu vực nhân viên</span>
+            <span className="application-shell__context">
+              Khu vực nhân viên
+            </span>
             <strong>
-              {activePage === "tasks" ? "Công việc của tôi" : "Tổng quan"}
+              {activePage === "tasks"
+                ? "Công việc của tôi"
+                : activePage === "complaints"
+                  ? "Khiếu nại"
+                  : "Tổng quan"}
             </strong>
           </div>
 

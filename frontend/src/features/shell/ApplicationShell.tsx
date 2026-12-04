@@ -4,7 +4,12 @@ import "./ApplicationShell.css";
 
 interface ApplicationShellProps {
   admin: Admin;
-  activePage?: "services" | "service-requests" | "employees" | "tasks";
+  activePage?:
+    | "services"
+    | "service-requests"
+    | "employees"
+    | "tasks"
+    | "complaints";
   isLoggingOut: boolean;
   logoutError: string | null;
   onLogout: () => void;
@@ -84,7 +89,10 @@ export function ApplicationShell({
           </span>
         </a>
 
-        <nav className="application-shell__nav" aria-label="Điều hướng quản trị">
+        <nav
+          className="application-shell__nav"
+          aria-label="Điều hướng quản trị"
+        >
           <a
             href="/admin/services"
             aria-current={activePage === "services" ? "page" : undefined}
@@ -95,7 +103,9 @@ export function ApplicationShell({
           </a>
           <a
             href="/admin/service-requests"
-            aria-current={activePage === "service-requests" ? "page" : undefined}
+            aria-current={
+              activePage === "service-requests" ? "page" : undefined
+            }
             className={`application-shell__nav-item${activePage === "service-requests" ? " application-shell__nav-item--active" : ""}`}
           >
             <span aria-hidden="true">◷</span>
@@ -116,6 +126,14 @@ export function ApplicationShell({
           >
             <span aria-hidden="true">✓</span>
             Công việc
+          </a>
+          <a
+            href="/admin/complaints"
+            aria-current={activePage === "complaints" ? "page" : undefined}
+            className={`application-shell__nav-item${activePage === "complaints" ? " application-shell__nav-item--active" : ""}`}
+          >
+            <span aria-hidden="true">✎</span>
+            Khiếu nại
           </a>
           <span className="application-shell__nav-item application-shell__nav-item--blocked">
             <span aria-hidden="true">◷</span>
@@ -143,7 +161,9 @@ export function ApplicationShell({
                   ? "Quản lý nhân viên"
                   : activePage === "tasks"
                     ? "Quản lý công việc"
-                    : "Quản lý dịch vụ"}
+                    : activePage === "complaints"
+                      ? "Khiếu nại"
+                      : "Quản lý dịch vụ"}
             </strong>
           </div>
 

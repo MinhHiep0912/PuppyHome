@@ -1,0 +1,305 @@
+.complaint-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: 8px 0 16px;
+  color: var(--text-body);
+}
+
+.complaint-detail__back a {
+  color: var(--sky-700);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.complaint-detail__back a:hover {
+  text-decoration: underline;
+}
+
+.complaint-detail__heading,
+.complaint-detail__section,
+.complaint-detail__decision {
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  padding: 24px;
+}
+
+.complaint-detail__eyebrow {
+  margin: 0 0 10px;
+  color: var(--sky-800);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+
+.complaint-detail__heading h1 {
+  margin: 0 0 16px;
+}
+
+.complaint-detail__meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.complaint-detail__meta dt {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.complaint-detail__meta dd {
+  margin: 2px 0 0;
+  color: var(--text-strong);
+  font-weight: 650;
+}
+
+.complaint-detail__content {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.complaint-detail__notice {
+  margin: 0;
+  border: 1px solid rgba(16, 122, 70, 0.25);
+  border-radius: 12px;
+  background: rgba(240, 253, 244, 0.72);
+  padding: 12px 16px;
+  color: #17653f;
+}
+
+.complaint-detail h2,
+.complaint-detail h3 {
+  margin: 0 0 12px;
+  color: var(--text-strong);
+}
+
+.complaint-detail__section h2 {
+  font-size: 20px;
+}
+
+.complaint-detail__empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.complaint-detail__admin-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.complaint-detail__admin-actions button,
+.complaint-detail__evidence-form button,
+.complaint-detail__message-form button,
+.complaint-detail__decision-form button,
+.complaint-detail__delete {
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--sky-400), var(--sky-600));
+  padding: 9px 13px;
+  color: white;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.complaint-detail__admin-actions button:disabled,
+.complaint-detail__evidence-form button:disabled,
+.complaint-detail__message-form button:disabled,
+.complaint-detail__decision-form button:disabled,
+.complaint-detail__delete:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.complaint-detail__decision p {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.complaint-detail__decision-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.complaint-detail__decision-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--sky-900);
+  font-weight: 650;
+}
+
+.complaint-detail__decision-form select,
+.complaint-detail__decision-form textarea,
+.complaint-detail__evidence-form select,
+.complaint-detail__evidence-form input,
+.complaint-detail__message-form textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid rgba(7, 89, 133, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 10px 12px;
+  color: var(--text-strong);
+  font: inherit;
+}
+
+.complaint-detail__decision-form textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.complaint-detail__decision-form button {
+  justify-self: start;
+  align-self: end;
+}
+
+.complaint-detail__evidence-list,
+.complaint-detail__messages {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.complaint-detail__evidence {
+  border: 1px solid rgba(7, 89, 133, 0.13);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.complaint-detail__evidence--deleted {
+  opacity: 0.65;
+}
+
+.complaint-detail__evidence-body {
+  display: grid;
+  gap: 8px;
+}
+
+.complaint-detail__image {
+  max-width: 320px;
+  max-height: 240px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.complaint-detail__image-fallback {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.complaint-detail__note {
+  margin: 0;
+  color: var(--text-body);
+}
+
+.complaint-detail__evidence-meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.complaint-detail__delete {
+  justify-self: start;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.complaint-detail__evidence-form {
+  border-top: 1px solid rgba(7, 89, 133, 0.13);
+  padding-top: 16px;
+}
+
+.complaint-detail__evidence-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.complaint-detail__evidence-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--sky-900);
+  font-weight: 650;
+}
+
+.complaint-detail__evidence-form button {
+  justify-self: start;
+  align-self: end;
+}
+
+.complaint-detail__message {
+  border: 1px solid rgba(7, 89, 133, 0.13);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.5);
+  padding: 12px 14px;
+}
+
+.complaint-detail__message--info-request {
+  border-color: rgba(14, 116, 144, 0.35);
+  background: rgba(224, 242, 254, 0.55);
+}
+
+.complaint-detail__message-meta {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.complaint-detail__message-content {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.complaint-detail__message-form {
+  display: grid;
+  gap: 12px;
+}
+
+.complaint-detail__message-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--sky-900);
+  font-weight: 650;
+}
+
+.complaint-detail__message-form textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.complaint-detail__checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.complaint-detail__message-form button {
+  justify-self: start;
+}
+
+@media (max-width: 700px) {
+  .complaint-detail__heading,
+  .complaint-detail__section,
+  .complaint-detail__decision {
+    padding: 18px;
+  }
+
+  .complaint-detail__decision-form,
+  .complaint-detail__evidence-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -11,6 +11,8 @@ import { ServiceRequestsPage } from "./features/service-requests/ServiceRequests
 import { EmployeesPage } from "./features/employee/EmployeesPage";
 import { EmployeeShell } from "./features/employee/EmployeeShell";
 import { TasksPage } from "./features/tasks/TasksPage";
+import { ComplaintsPage } from "./features/complaints/ComplaintsPage";
+import { ComplaintDetailPage } from "./features/complaints/ComplaintDetailPage";
 import { ApplicationShell } from "./features/shell/ApplicationShell";
 import { CustomerShell } from "./features/shell/CustomerShell";
 import {
@@ -25,12 +27,38 @@ function normalizedPath(): string {
   return window.location.pathname.replace(/\/+$/, "") || "/";
 }
 
+function complaintsPathMatch(
+  path: string,
+  prefix: string,
+): RegExpMatchArray | null {
+  return path.match(new RegExp(`^${prefix}/complaints(?:/(\\d+))?$`));
+}
+
 function App() {
   const path = normalizedPath();
   const isCustomerRoute = path === "/customer" || path.startsWith("/customer/");
   const customerPath = isCustomerRoute ? path : "/customer";
   const isEmployeeRoute = path === "/employee" || path.startsWith("/employee/");
   const employeePath = isEmployeeRoute ? path : "/employee";
+  const customerComplaintsMatch = complaintsPathMatch(
+    customerPath,
+    "/customer",
+  );
+  const customerComplaintId = customerComplaintsMatch?.[1]
+    ? Number(customerComplaintsMatch[1])
+    : null;
+  const adminComplaintsMatch = complaintsPathMatch(path, "/admin");
+  const adminComplaintId = adminComplaintsMatch?.[1]
+    ? Number(adminComplaintsMatch[1])
+    : null;
+  const employeeComplaintsMatch = complaintsPathMatch(
+    employeePath,
+    "/employee",
+  );
+  const employeeComplaintId = employeeComplaintsMatch?.[1]
+    ? Number(employeeComplaintsMatch[1])
+    : null;
+  const isAdminComplaintsPath = adminComplaintsMatch !== null;
   const {
     admin,
     customer,
@@ -41,9 +69,10 @@ function App() {
     logout,
   } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [registrationError, setRegistrationError] = useState<string | null>(null);
-  const canManageServices =
-    admin?.authorities.includes("ROLE_ADMIN") ?? false;
+  const [registrationError, setRegistrationError] = useState<string | null>(
+    null,
+  );
+  const canManageServices = admin?.authorities.includes("ROLE_ADMIN") ?? false;
 
   useEffect(() => {
     if (!isCheckingSession && customer) {
@@ -57,7 +86,8 @@ function App() {
         path !== "/admin/services" &&
         path !== "/admin/service-requests" &&
         path !== "/admin/employees" &&
-        path !== "/admin/tasks"
+        path !== "/admin/tasks" &&
+        !isAdminComplaintsPath
       ) {
         window.history.replaceState({}, "", "/admin/services");
       }
@@ -71,15 +101,16 @@ function App() {
       window.history.replaceState({}, "", "/employee/");
     }
 
-    if (
-      !isCheckingSession &&
-      employee &&
-      employeePath === "/employee/login"
-    ) {
+    if (!isCheckingSession && employee && employeePath === "/employee/login") {
       window.history.replaceState({}, "", "/employee/");
     }
 
-    if (!isCheckingSession && !admin && !employee && path.startsWith("/admin")) {
+    if (
+      !isCheckingSession &&
+      !admin &&
+      !employee &&
+      path.startsWith("/admin")
+    ) {
       window.history.replaceState({}, "", "/login");
     }
   }, [
@@ -91,6 +122,7 @@ function App() {
     isCheckingSession,
     isCustomerRoute,
     isEmployeeRoute,
+    isAdminComplaintsPath,
     path,
   ]);
 
@@ -153,22 +185,33 @@ function App() {
                 ? "game-accounts"
                 : customerPath === "/customer/service-requests"
                   ? "service-requests"
-                  : customerPath === "/customer/account"
-                    ? "account"
-                    : "overview"
+                  : customerComplaintsMatch
+                    ? "complaints"
+                    : customerPath === "/customer/account"
+                      ? "account"
+                      : "overview"
         }
         isLoggingOut={isLoggingOut}
         logoutError={authError}
         onLogout={() => void handleLogout()}
       >
         {customerPath === "/customer" && (
-          <section className="guest-page-state" aria-labelledby="customer-heading">
+          <section
+            className="guest-page-state"
+            aria-labelledby="customer-heading"
+          >
             <p className="guest-eyebrow">KHU VỰC KHÁCH HÀNG</p>
             <h1 id="customer-heading">Chào mừng, {customer.username}</h1>
-            <p>Tài khoản đã được kích hoạt và phiên đăng nhập đang hoạt động.</p>
+            <p>
+              Tài khoản đã được kích hoạt và phiên đăng nhập đang hoạt động.
+            </p>
             <div className="guest-hero__actions">
-              <a className="guest-primary-action" href="/customer/services">Khám phá dịch vụ</a>
-              <a className="guest-secondary-action" href="/customer/account">Thông tin tài khoản</a>
+              <a className="guest-primary-action" href="/customer/services">
+                Khám phá dịch vụ
+              </a>
+              <a className="guest-secondary-action" href="/customer/account">
+                Thông tin tài khoản
+              </a>
             </div>
           </section>
         )}
@@ -177,9 +220,21 @@ function App() {
         {customerPath === "/customer/service-requests" && (
           <ServiceRequestsPage isAdmin={false} />
         )}
+        {customerComplaintsMatch && customerComplaintId !== null && (
+          <ComplaintDetailPage
+            variant="customer"
+            complaintId={customerComplaintId}
+          />
+        )}
+        {customerPath === "/customer/complaints" && (
+          <ComplaintsPage variant="customer" />
+        )}
         {customerPath === "/customer/news" && <GuestNewsPage />}
         {customerPath === "/customer/account" && (
-          <section className="guest-page-state" aria-labelledby="customer-account-heading">
+          <section
+            className="guest-page-state"
+            aria-labelledby="customer-account-heading"
+          >
             <p className="guest-eyebrow">TÀI KHOẢN</p>
             <h1 id="customer-account-heading">Thông tin khách hàng</h1>
             <p>Email đăng nhập: {customer.username}</p>
@@ -187,6 +242,7 @@ function App() {
           </section>
         )}
         {isCustomerRoute &&
+          !customerComplaintsMatch &&
           ![
             "/customer",
             "/customer/services",
@@ -195,11 +251,13 @@ function App() {
             "/customer/service-requests",
             "/customer/account",
           ].includes(customerPath) && (
-          <section className="guest-page-state" role="alert">
-            <h1>Không tìm thấy trang</h1>
-            <p><a href="/customer/">Về tổng quan khách hàng</a></p>
-          </section>
-        )}
+            <section className="guest-page-state" role="alert">
+              <h1>Không tìm thấy trang</h1>
+              <p>
+                <a href="/customer/">Về tổng quan khách hàng</a>
+              </p>
+            </section>
+          )}
       </CustomerShell>
     );
   }
@@ -226,13 +284,19 @@ function App() {
               ? "employees"
               : path === "/admin/tasks"
                 ? "tasks"
-                : "services"
+                : adminComplaintsMatch
+                  ? "complaints"
+                  : "services"
         }
         isLoggingOut={isLoggingOut}
         logoutError={authError}
         onLogout={() => void handleLogout()}
       >
-        {path === "/admin/services" || path === "/" || path === "/services" || path === "/news" || path === "/login" ? (
+        {path === "/admin/services" ||
+        path === "/" ||
+        path === "/services" ||
+        path === "/news" ||
+        path === "/login" ? (
           <AdminServicesPage />
         ) : path === "/admin/service-requests" ? (
           <ServiceRequestsPage isAdmin />
@@ -240,10 +304,21 @@ function App() {
           <EmployeesPage />
         ) : path === "/admin/tasks" ? (
           <TasksPage isAdmin />
+        ) : adminComplaintsMatch ? (
+          adminComplaintId !== null ? (
+            <ComplaintDetailPage
+              variant="admin"
+              complaintId={adminComplaintId}
+            />
+          ) : (
+            <ComplaintsPage variant="admin" />
+          )
         ) : (
           <section className="state-panel" role="alert">
             <h1>Trang role chưa được triển khai</h1>
-            <p>Chỉ route Dịch vụ &amp; giá được xác minh trong phạm vi hiện tại.</p>
+            <p>
+              Chỉ route Dịch vụ &amp; giá được xác minh trong phạm vi hiện tại.
+            </p>
           </section>
         )}
       </ApplicationShell>
@@ -254,32 +329,55 @@ function App() {
     return (
       <EmployeeShell
         employee={employee}
-        activePage={employeePath === "/employee/tasks" ? "tasks" : "overview"}
+        activePage={
+          employeePath === "/employee/tasks"
+            ? "tasks"
+            : employeeComplaintsMatch
+              ? "complaints"
+              : "overview"
+        }
         isLoggingOut={isLoggingOut}
         logoutError={authError}
         onLogout={() => void handleLogout()}
       >
         {employeePath === "/employee" && (
-          <section className="guest-page-state" aria-labelledby="employee-heading">
+          <section
+            className="guest-page-state"
+            aria-labelledby="employee-heading"
+          >
             <p className="guest-eyebrow">KHU VỰC NHÂN VIÊN</p>
             <h1 id="employee-heading">Chào mừng, {employee.username}</h1>
-            <p>Tài khoản nhân viên đã được kích hoạt và phiên đăng nhập đang hoạt động.</p>
+            <p>
+              Tài khoản nhân viên đã được kích hoạt và phiên đăng nhập đang hoạt
+              động.
+            </p>
             <div className="guest-hero__actions">
-              <a className="guest-primary-action" href="/employee/tasks">Công việc của tôi</a>
+              <a className="guest-primary-action" href="/employee/tasks">
+                Công việc của tôi
+              </a>
             </div>
           </section>
         )}
         {employeePath === "/employee/tasks" && <TasksPage isAdmin={false} />}
-        {isEmployeeRoute &&
-          ![
-            "/employee",
-            "/employee/tasks",
-          ].includes(employeePath) && (
-          <section className="guest-page-state" role="alert">
-            <h1>Không tìm thấy trang</h1>
-            <p><a href="/employee/">Về tổng quan nhân viên</a></p>
-          </section>
+        {employeeComplaintsMatch && employeeComplaintId !== null && (
+          <ComplaintDetailPage
+            variant="employee"
+            complaintId={employeeComplaintId}
+          />
         )}
+        {employeePath === "/employee/complaints" && (
+          <ComplaintsPage variant="employee" />
+        )}
+        {isEmployeeRoute &&
+          !employeeComplaintsMatch &&
+          !["/employee", "/employee/tasks"].includes(employeePath) && (
+            <section className="guest-page-state" role="alert">
+              <h1>Không tìm thấy trang</h1>
+              <p>
+                <a href="/employee/">Về tổng quan nhân viên</a>
+              </p>
+            </section>
+          )}
       </EmployeeShell>
     );
   }
@@ -337,7 +435,9 @@ function App() {
     <GuestShell activePage="home">
       <section className="guest-page-state" role="alert">
         <h1>Không tìm thấy trang</h1>
-        <p><a href="/">Về trang chủ</a></p>
+        <p>
+          <a href="/">Về trang chủ</a>
+        </p>
       </section>
     </GuestShell>
   );
