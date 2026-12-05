@@ -332,6 +332,7 @@ export function TasksPage({ isAdmin }: TasksPageProps) {
           <label className="tasks__filter">
             Lọc theo trạng thái
             <select
+              className="field-select"
               value={statusFilter}
               onChange={(event) =>
                 setStatusFilter(event.target.value as TaskStatus | "")
@@ -348,6 +349,7 @@ export function TasksPage({ isAdmin }: TasksPageProps) {
             <label className="tasks__filter">
               Lọc theo nhân viên
               <select
+                className="field-select"
                 value={assigneeFilter}
                 onChange={(event) => setAssigneeFilter(event.target.value)}
               >
@@ -481,6 +483,7 @@ export function TasksPage({ isAdmin }: TasksPageProps) {
                   <label>
                     Nhân viên nhận
                     <select
+                      className="field-select"
                       value={reassignAssigneeId}
                       onChange={(event) =>
                         setReassignAssigneeId(event.target.value)

@@ -259,6 +259,7 @@ export function FulfillmentPanel({
                           <label>
                             Trạng thái
                             <select
+                              className="field-select"
                               value={editStatus}
                               onChange={(event) =>
                                 setEditStatus(

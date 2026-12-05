@@ -59,15 +59,21 @@
 }
 
 .employees__form input,
-.employees__form select,
-.employees__table input,
-.employees__table select {
+.employees__table input {
   padding: 10px 12px;
   border: 1px solid var(--glass-border);
   border-radius: 12px;
   background: var(--glass-bg);
   color: var(--text-body);
   font: inherit;
+}
+
+.employees__form select.field-select,
+.employees__table select.field-select {
+  border-color: var(--glass-border);
+  border-radius: 12px;
+  background-color: var(--glass-bg);
+  color: var(--text-body);
 }
 
 .employees__form button,

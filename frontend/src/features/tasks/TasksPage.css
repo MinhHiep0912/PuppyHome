@@ -39,13 +39,11 @@
   color: var(--text-strong);
 }
 
-.tasks__filter select {
-  padding: 10px 12px;
-  border: 1px solid var(--glass-border);
+.tasks__filter select.field-select {
+  border-color: var(--glass-border);
   border-radius: 12px;
-  background: var(--glass-bg);
+  background-color: var(--glass-bg);
   color: var(--text-body);
-  font: inherit;
 }
 
 .tasks__empty {
@@ -177,7 +175,6 @@
   color: var(--text-strong);
 }
 
-.tasks__reassign select,
 .tasks__reassign input {
   padding: 10px 12px;
   border: 1px solid var(--glass-border);
@@ -185,6 +182,13 @@
   background: var(--glass-bg);
   color: var(--text-body);
   font: inherit;
+}
+
+.tasks__reassign select.field-select {
+  border-color: var(--glass-border);
+  border-radius: 12px;
+  background-color: var(--glass-bg);
+  color: var(--text-body);
 }
 
 .tasks__history {

@@ -228,6 +228,7 @@ export function ServiceRequestsPage({ isAdmin }: ServiceRequestsPageProps) {
               <label>
                 Dịch vụ
                 <select
+                  className="field-select"
                   required
                   value={serviceId}
                   onChange={(event) => setServiceId(event.target.value)}
@@ -250,6 +251,7 @@ export function ServiceRequestsPage({ isAdmin }: ServiceRequestsPageProps) {
               <label>
                 Tài khoản game
                 <select
+                  className="field-select"
                   required
                   value={gameAccountId}
                   onChange={(event) => setGameAccountId(event.target.value)}

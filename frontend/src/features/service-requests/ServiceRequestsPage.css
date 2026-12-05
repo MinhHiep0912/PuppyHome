@@ -65,7 +65,6 @@
 }
 
 .service-request-form input,
-.service-request-form select,
 .service-request-form textarea {
   width: 100%;
   min-width: 0;

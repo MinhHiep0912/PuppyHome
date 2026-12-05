@@ -59,10 +59,7 @@ function toUpsertInput(values: ServiceFormValues): ServiceUpsertInput {
     description: values.description.trim() || null,
     imageUrl: values.imageUrl.trim() || null,
     sortOrder: Number(values.sortOrder),
-    priceAmount: normalizePriceToVnd(
-      values.priceAmount,
-      values.priceInputUnit,
-    ),
+    priceAmount: normalizePriceToVnd(values.priceAmount, values.priceInputUnit),
     priceCurrency: "VND",
     priceUnit: values.priceUnit.trim() || null,
   };
@@ -70,8 +67,7 @@ function toUpsertInput(values: ServiceFormValues): ServiceUpsertInput {
 
 function orderServices(services: AdminService[]): AdminService[] {
   return [...services].sort(
-    (left, right) =>
-      left.sortOrder - right.sortOrder || left.id - right.id,
+    (left, right) => left.sortOrder - right.sortOrder || left.id - right.id,
   );
 }
 
@@ -90,15 +86,10 @@ export function AdminServicesPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
-  const [formValues, setFormValues] =
-    useState<ServiceFormValues>(EMPTY_FORM);
-  const [editingServiceId, setEditingServiceId] = useState<number | null>(
-    null,
-  );
+  const [formValues, setFormValues] = useState<ServiceFormValues>(EMPTY_FORM);
+  const [editingServiceId, setEditingServiceId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [pendingServiceId, setPendingServiceId] = useState<number | null>(
-    null,
-  );
+  const [pendingServiceId, setPendingServiceId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -143,9 +134,8 @@ export function AdminServicesPage() {
       description: service.description ?? "",
       imageUrl: service.imageUrl ?? "",
       sortOrder: String(service.sortOrder),
-      priceAmount: service.priceAmount === null
-        ? ""
-        : String(service.priceAmount),
+      priceAmount:
+        service.priceAmount === null ? "" : String(service.priceAmount),
       priceInputUnit: "VND",
       priceUnit: service.priceUnit ?? "",
     });
@@ -260,7 +250,10 @@ export function AdminServicesPage() {
   }
 
   return (
-    <section className="admin-services" aria-labelledby="admin-services-heading">
+    <section
+      className="admin-services"
+      aria-labelledby="admin-services-heading"
+    >
       <div className="admin-services__heading">
         <div>
           <p className="eyebrow">QUẢN TRỊ</p>
@@ -300,9 +293,7 @@ export function AdminServicesPage() {
               {feedback}
             </p>
           )}
-          {actionError && (
-            <ErrorBadge message={actionError} />
-          )}
+          {actionError && <ErrorBadge message={actionError} />}
 
           <section
             className="admin-services__table-panel"
@@ -392,9 +383,7 @@ export function AdminServicesPage() {
             aria-labelledby="service-form-heading"
           >
             <h2 id="service-form-heading">
-              {editingServiceId === null
-                ? "Tạo dịch vụ"
-                : "Chỉnh sửa dịch vụ"}
+              {editingServiceId === null ? "Tạo dịch vụ" : "Chỉnh sửa dịch vụ"}
             </h2>
             <form className="admin-service-form" onSubmit={handleSubmit}>
               <label>
@@ -466,6 +455,7 @@ export function AdminServicesPage() {
               <label>
                 Đơn vị nhập giá
                 <select
+                  className="field-select"
                   name="priceInputUnit"
                   value={formValues.priceInputUnit}
                   onChange={(event) =>

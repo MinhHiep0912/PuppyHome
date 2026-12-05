@@ -226,6 +226,7 @@ export function EmployeesPage() {
           <label>
             Trạng thái
             <select
+              className="field-select"
               value={createForm.workStatus}
               onChange={(event) =>
                 setCreateForm((current) => ({
@@ -304,6 +305,7 @@ export function EmployeesPage() {
                         </td>
                         <td>
                           <select
+                            className="field-select"
                             value={editForm.workStatus}
                             onChange={(event) =>
                               setEditForm((current) => ({
