@@ -63,7 +63,7 @@ async function jsonMutationHeaders(): Promise<HeadersInit> {
 const ERROR_MESSAGES: Record<string, string> = {
   COMPLAINT_NOT_ALLOWED:
     "Khiếu nại không thể thực hiện ở trạng thái hoặc yêu cầu hiện tại.",
-  EVIDENCE_DELETED: "Evidence đã bị xóa và không thể truy cập.",
+  EVIDENCE_DELETED: "Bằng chứng đã bị xóa và không thể truy cập.",
   STORAGE_FAILURE: "Lỗi lưu trữ file. Vui lòng thử lại.",
   VALIDATION_ERROR: "Dữ liệu gửi lên không hợp lệ.",
 };
@@ -152,7 +152,7 @@ export async function addImageEvidence(
   );
 
   if (!response.ok) {
-    await throwResponseError(response, "Không thể tải evidence ảnh lên.");
+    await throwResponseError(response, "Không thể tải ảnh bằng chứng lên.");
   }
 
   return (await response.json()) as ComplaintEvidence;
@@ -169,7 +169,7 @@ export async function addLinkEvidence(
       headers: await jsonMutationHeaders(),
       body: JSON.stringify(input),
     },
-    "Không thể thêm liên kết evidence.",
+    "Không thể thêm liên kết bằng chứng.",
   );
 }
 
@@ -188,7 +188,7 @@ export async function deleteEvidence(
   );
 
   if (!response.ok) {
-    await throwResponseError(response, "Không thể xóa evidence.");
+    await throwResponseError(response, "Không thể xóa bằng chứng.");
   }
 }
 

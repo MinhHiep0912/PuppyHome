@@ -24,7 +24,7 @@ export function isComplaintTerminal(status: ComplaintStatus): boolean {
 }
 
 export function formatComplaintDateTime(value: string | null): string {
-  return value ? value.replace("T", " ") : "—";
+  return value ? value.split(".")[0].replace("T", " ") : "—";
 }
 
 export function formatFileSize(sizeBytes: number | null): string {

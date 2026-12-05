@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Eye } from "lucide-react";
 import { getFulfillments } from "../fulfillments/fulfillmentApi";
 import { getServiceRequests } from "../service-requests/serviceRequestApi";
 import type { ServiceRequest } from "../service-requests/serviceRequest";
@@ -9,6 +10,7 @@ import {
   getComplaints,
 } from "./complaintApi";
 import type { Complaint } from "./complaint";
+import { ComplaintContent } from "./ComplaintContent";
 import { complaintStatusLabel } from "./complaintUi";
 import "./ComplaintsPage.css";
 
@@ -32,7 +34,7 @@ const VARIANT_COPY: Record<
     eyebrow: "KHIẾU NẠI",
     heading: "Khiếu nại liên quan",
     description:
-      "Các khiếu nại thuộc yêu cầu bạn từng được phân công. Bạn có thể xem, nhắn tin và bổ sung evidence.",
+      "Các khiếu nại thuộc yêu cầu bạn từng được phân công. Bạn có thể xem, nhắn tin và bổ sung bằng chứng.",
   },
   admin: {
     eyebrow: "QUẢN TRỊ",
@@ -53,7 +55,7 @@ function complaintDetailHref(variant: ComplaintsVariant, id: number): string {
 }
 
 function formatDate(value: string): string {
-  return value.replace("T", " ");
+  return value.split(".")[0].replace("T", " ");
 }
 
 export function ComplaintsPage({ variant }: ComplaintsPageProps) {
@@ -202,6 +204,7 @@ export function ComplaintsPage({ variant }: ComplaintsPageProps) {
               <label>
                 Yêu cầu dịch vụ đang thực hiện
                 <select
+                  className="field-select"
                   required
                   value={serviceRequestId}
                   onChange={(event) =>
@@ -227,6 +230,7 @@ export function ComplaintsPage({ variant }: ComplaintsPageProps) {
               <label>
                 Ngày dịch vụ liên quan
                 <select
+                  className="field-select"
                   required
                   value={relatedDate}
                   onChange={(event) => setRelatedDate(event.target.value)}
@@ -272,8 +276,13 @@ export function ComplaintsPage({ variant }: ComplaintsPageProps) {
                   maxLength={2000}
                 />
               </label>
+              <p className="complaint-form__hint">
+                Khiếu nại được tạo trước; sau đó mở trang chi tiết để đính kèm
+                ảnh bằng chứng (JPEG/PNG/WebP).
+              </p>
               <button
                 type="submit"
+                className="complaint-form__submit"
                 disabled={
                   isSaving ||
                   !serviceRequestId ||
@@ -312,13 +321,19 @@ export function ComplaintsPage({ variant }: ComplaintsPageProps) {
                     {complaints.map((complaint) => (
                       <tr key={complaint.id}>
                         <td>
-                          <a
-                            className="complaints__link"
-                            href={complaintDetailHref(variant, complaint.id)}
-                          >
-                            #{complaint.id}
-                          </a>
-                          <small>{complaint.content}</small>
+                          <div className="complaints__id-row">
+                            <span className="complaints__id">
+                              #{complaint.id}
+                            </span>
+                            <a
+                              className="complaints__detail-link"
+                              href={complaintDetailHref(variant, complaint.id)}
+                            >
+                              <Eye size={14} aria-hidden="true" />
+                              Chi tiết
+                            </a>
+                          </div>
+                          <ComplaintContent content={complaint.content} />
                         </td>
                         {variant === "admin" && (
                           <td>Khách hàng #{complaint.customerId}</td>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowLeft } from "lucide-react";
 import { ErrorBadge } from "../shared/ErrorBadge";
 import {
   addComplaintMessage,
@@ -56,7 +57,7 @@ function EvidenceImage({
     <img
       className="complaint-detail__image"
       src={getEvidenceContentUrl(complaintId, evidenceId)}
-      alt={`Evidence ảnh #${evidenceId}`}
+      alt={`Bằng chứng ảnh #${evidenceId}`}
       onError={() => setFailed(true)}
     />
   );
@@ -78,6 +79,7 @@ export function ComplaintDetailPage({
   const [evidenceUrl, setEvidenceUrl] = useState("");
   const [evidenceNote, setEvidenceNote] = useState("");
   const [isEvidenceBusy, setIsEvidenceBusy] = useState(false);
+  const [showEvidenceForm, setShowEvidenceForm] = useState(false);
   const evidenceFormRef = useRef<HTMLFormElement>(null);
 
   const [messageContent, setMessageContent] = useState("");
@@ -155,7 +157,7 @@ export function ComplaintDetailPage({
           note: evidenceNote.trim() || null,
         });
       }
-      setNotice("Đã thêm evidence.");
+      setNotice("Đã thêm bằng chứng.");
       setEvidenceFile(null);
       setEvidenceUrl("");
       setEvidenceNote("");
@@ -242,7 +244,7 @@ export function ComplaintDetailPage({
     setDeletingEvidenceId(evidence.id);
     try {
       await deleteEvidence(complaintId, evidence.id);
-      setNotice("Đã xóa file evidence (metadata được giữ lại).");
+      setNotice("Đã xóa file bằng chứng (thông tin được giữ lại).");
       reload();
     } catch (error: unknown) {
       setActionError(describeComplaintError(error));
@@ -263,7 +265,9 @@ export function ComplaintDetailPage({
     return (
       <section className="complaint-detail">
         <p>
-          <a href={listHref(variant)}>← Danh sách khiếu nại</a>
+          <a href={listHref(variant)}>
+            <ArrowLeft size={16} aria-hidden="true" /> Danh sách khiếu nại
+          </a>
         </p>
         <ErrorBadge message={loadError ?? "Không tìm thấy khiếu nại."}>
           <button
@@ -289,7 +293,9 @@ export function ComplaintDetailPage({
       aria-labelledby="complaint-detail-heading"
     >
       <p className="complaint-detail__back">
-        <a href={listHref(variant)}>← Danh sách khiếu nại</a>
+        <a href={listHref(variant)}>
+          <ArrowLeft size={16} aria-hidden="true" /> Danh sách khiếu nại
+        </a>
       </p>
 
       <header className="complaint-detail__heading">
@@ -352,6 +358,7 @@ export function ComplaintDetailPage({
             <label>
               Quyết định
               <select
+                className="field-select"
                 value={decision}
                 onChange={(event) =>
                   setDecision(event.target.value as "ACCEPT" | "REJECT")
@@ -382,9 +389,9 @@ export function ComplaintDetailPage({
         className="complaint-detail__section"
         aria-labelledby="evidence-heading"
       >
-        <h2 id="evidence-heading">Evidence</h2>
+        <h2 id="evidence-heading">Bằng chứng</h2>
         {detail.evidence.length === 0 ? (
-          <p className="complaint-detail__empty">Chưa có evidence.</p>
+          <p className="complaint-detail__empty">Chưa có bằng chứng.</p>
         ) : (
           <ul className="complaint-detail__evidence-list">
             {detail.evidence.map((item) => (
@@ -451,16 +458,28 @@ export function ComplaintDetailPage({
         )}
 
         {!terminal && (
+          <button
+            type="button"
+            className="complaint-detail__evidence-toggle"
+            aria-expanded={showEvidenceForm}
+            onClick={() => setShowEvidenceForm((current) => !current)}
+          >
+            {showEvidenceForm ? "Ẩn biểu mẫu" : "Thêm bằng chứng"}
+          </button>
+        )}
+
+        {!terminal && showEvidenceForm && (
           <form
             ref={evidenceFormRef}
             className="complaint-detail__evidence-form"
             onSubmit={handleAddEvidence}
           >
-            <h3>Thêm evidence</h3>
+            <h3>Thêm bằng chứng</h3>
             <div className="complaint-detail__evidence-form-grid">
               <label>
-                Loại evidence
+                Loại bằng chứng
                 <select
+                  className="field-select"
                   value={evidenceType}
                   onChange={(event) =>
                     setEvidenceType(event.target.value as "IMAGE" | "LINK")
@@ -508,7 +527,7 @@ export function ComplaintDetailPage({
                 />
               </label>
               <button type="submit" disabled={isEvidenceBusy}>
-                {isEvidenceBusy ? "Đang thêm..." : "Thêm evidence"}
+                {isEvidenceBusy ? "Đang thêm..." : "Thêm bằng chứng"}
               </button>
             </div>
           </form>
@@ -586,7 +605,7 @@ export function ComplaintDetailPage({
 
         {terminal && (
           <p className="complaint-detail__empty">
-            Khiếu nại đã ở trạng thái cuối — không thể thêm evidence hoặc tin
+            Khiếu nại đã ở trạng thái cuối — không thể thêm bằng chứng hoặc tin
             nhắn.
           </p>
         )}

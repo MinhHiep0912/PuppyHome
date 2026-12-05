@@ -7,13 +7,21 @@
 }
 
 .complaint-detail__back a {
-  color: var(--sky-700);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: var(--glass-bg-strong);
+  padding: 8px 14px;
+  color: var(--sky-800);
   font-weight: 650;
   text-decoration: none;
 }
 
 .complaint-detail__back a:hover {
-  text-decoration: underline;
+  border-color: rgba(14, 116, 144, 0.4);
+  text-decoration: none;
 }
 
 .complaint-detail__heading,
@@ -95,6 +103,7 @@
 }
 
 .complaint-detail__admin-actions button,
+.complaint-detail__evidence-toggle,
 .complaint-detail__evidence-form button,
 .complaint-detail__message-form button,
 .complaint-detail__decision-form button,
@@ -137,9 +146,7 @@
   font-weight: 650;
 }
 
-.complaint-detail__decision-form select,
 .complaint-detail__decision-form textarea,
-.complaint-detail__evidence-form select,
 .complaint-detail__evidence-form input,
 .complaint-detail__message-form textarea {
   width: 100%;
@@ -216,8 +223,13 @@
   font-size: 12px;
 }
 
+.complaint-detail__evidence-toggle {
+  margin-top: 4px;
+}
+
 .complaint-detail__evidence-form {
   border-top: 1px solid rgba(7, 89, 133, 0.13);
+  margin-top: 14px;
   padding-top: 16px;
 }
 
