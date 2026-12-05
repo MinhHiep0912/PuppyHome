@@ -190,7 +190,7 @@ describe("ComplaintDetailPage", () => {
     render(<ComplaintDetailPage variant="admin" complaintId={5} />);
 
     const image = await screen.findByRole("img", {
-      name: "Evidence ảnh #10",
+      name: "Bằng chứng ảnh #10",
     });
     expect(image).toHaveAttribute(
       "src",
@@ -263,6 +263,27 @@ describe("ComplaintDetailPage", () => {
     );
   });
 
+  it("hides the evidence form behind a toggle until requested", async () => {
+    render(<ComplaintDetailPage variant="admin" complaintId={5} />);
+
+    await screen.findByRole("heading", { name: "Bằng chứng" });
+    expect(screen.queryByLabelText(/Loại bằng chứng/)).not.toBeInTheDocument();
+
+    const toggle = screen.getByRole("button", { name: "Thêm bằng chứng" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+
+    const typeSelect = screen.getByLabelText(
+      /Loại bằng chứng/,
+    ) as HTMLSelectElement;
+    expect(typeSelect).toHaveClass("field-select");
+    expect(screen.getByLabelText(/File ảnh/)).toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Ẩn biểu mẫu" }));
+    expect(screen.queryByLabelText(/Loại bằng chứng/)).not.toBeInTheDocument();
+  });
+
   it("locks evidence and messages on terminal complaints", async () => {
     vi.mocked(getComplaint).mockResolvedValue(buildDetail("RESOLVED"));
 
@@ -270,7 +291,7 @@ describe("ComplaintDetailPage", () => {
 
     expect(await screen.findByText(/đã ở trạng thái cuối/)).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Thêm evidence" }),
+      screen.queryByRole("button", { name: "Thêm bằng chứng" }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Gửi tin nhắn" }),

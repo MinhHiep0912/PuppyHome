@@ -19,6 +19,26 @@ vi.mock("./features/service-requests/ServiceRequestsPage", () => ({
   ServiceRequestsPage: () => <div>Trang yêu cầu dịch vụ</div>,
 }));
 
+vi.mock("./features/complaints/ComplaintsPage", () => ({
+  ComplaintsPage: ({ variant }: { variant: string }) => (
+    <div>Trang danh sách khiếu nại ({variant})</div>
+  ),
+}));
+
+vi.mock("./features/complaints/ComplaintDetailPage", () => ({
+  ComplaintDetailPage: ({
+    variant,
+    complaintId,
+  }: {
+    variant: string;
+    complaintId: number;
+  }) => (
+    <div>
+      Trang chi tiết khiếu nại #{complaintId} ({variant})
+    </div>
+  ),
+}));
+
 vi.mock("./features/auth/authApi", () => ({
   registerCustomer: vi.fn(),
 }));
@@ -57,7 +77,9 @@ describe("admin service route access", () => {
     });
 
     render(<App />);
-    expect(screen.getByText("Tài khoản hiện tại không có quyền Admin.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Tài khoản hiện tại không có quyền Admin."),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Trang quản lý dịch vụ")).not.toBeInTheDocument();
   });
 
@@ -91,7 +113,9 @@ describe("guest and login shell separation", () => {
   it("renders the guest home without login form or role shell", () => {
     window.history.replaceState({}, "", "/");
     render(<App />);
-    expect(screen.getByRole("heading", { name: /Chăm sóc thú cưng/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /Chăm sóc thú cưng/ }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Form đăng nhập Admin")).not.toBeInTheDocument();
   });
 
@@ -108,12 +132,11 @@ describe("guest and login shell separation", () => {
     expect(
       screen.getByRole("heading", { name: "Khám phá dịch vụ" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Dịch vụ & giá" }),
-    ).toHaveAttribute("aria-current", "page");
-    expect(
-      document.querySelector(".customer-shell"),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dịch vụ & giá" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(document.querySelector(".customer-shell")).not.toBeInTheDocument();
   });
 
   it("renders the Customer registration form", () => {
@@ -153,9 +176,10 @@ describe("guest and login shell separation", () => {
     expect(
       screen.getByRole("heading", { name: "Chào mừng, customer@example.com" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Tài khoản" }),
-    ).toHaveAttribute("href", "/customer/account");
+    expect(screen.getByRole("link", { name: "Tài khoản" })).toHaveAttribute(
+      "href",
+      "/customer/account",
+    );
     await waitFor(() => {
       expect(window.location.pathname).toBe("/customer/");
     });
@@ -176,9 +200,81 @@ describe("guest and login shell separation", () => {
     expect(
       screen.getByRole("heading", { name: "Thông tin khách hàng" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Tài khoản" }),
-    ).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Tài khoản" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("routes complaint list and detail paths for each role", () => {
+    const cases: Array<{
+      path: string;
+      role: "customer" | "admin" | "employee";
+      auth: Record<string, unknown>;
+      expected: string;
+    }> = [
+      {
+        path: "/customer/complaints",
+        role: "customer",
+        auth: {
+          customer: {
+            username: "c@example.com",
+            authorities: ["ROLE_CUSTOMER"],
+          },
+        },
+        expected: "Trang danh sách khiếu nại (customer)",
+      },
+      {
+        path: "/customer/complaints/5",
+        role: "customer",
+        auth: {
+          customer: {
+            username: "c@example.com",
+            authorities: ["ROLE_CUSTOMER"],
+          },
+        },
+        expected: "Trang chi tiết khiếu nại #5 (customer)",
+      },
+      {
+        path: "/admin/complaints",
+        role: "admin",
+        auth: { admin: { username: "admin", authorities: ["ROLE_ADMIN"] } },
+        expected: "Trang danh sách khiếu nại (admin)",
+      },
+      {
+        path: "/admin/complaints/5",
+        role: "admin",
+        auth: { admin: { username: "admin", authorities: ["ROLE_ADMIN"] } },
+        expected: "Trang chi tiết khiếu nại #5 (admin)",
+      },
+      {
+        path: "/employee/complaints",
+        role: "employee",
+        auth: {
+          employee: { username: "e", authorities: ["ROLE_EMPLOYEE"] },
+        },
+        expected: "Trang danh sách khiếu nại (employee)",
+      },
+      {
+        path: "/employee/complaints/5",
+        role: "employee",
+        auth: {
+          employee: { username: "e", authorities: ["ROLE_EMPLOYEE"] },
+        },
+        expected: "Trang chi tiết khiếu nại #5 (employee)",
+      },
+    ];
+
+    for (const testCase of cases) {
+      window.history.replaceState({}, "", testCase.path);
+      vi.mocked(useAuth).mockReturnValue({
+        ...baseAuthState,
+        ...testCase.auth,
+      });
+      const { unmount } = render(<App />);
+      expect(screen.getByText(testCase.expected)).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("keeps logout failure in the role shell and exposes its error", () => {

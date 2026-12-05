@@ -106,7 +106,10 @@ describe("ComplaintsPage", () => {
     render(<ComplaintsPage variant="customer" />);
 
     expect(await screen.findByText("#5")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "#5" })).toHaveAttribute(
+    expect(
+      screen.getByText(/đính kèm ảnh bằng chứng \(JPEG\/PNG\/WebP\)/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Chi tiết" })).toHaveAttribute(
       "href",
       "/customer/complaints/5",
     );
@@ -114,6 +117,9 @@ describe("ComplaintsPage", () => {
     fireEvent.change(screen.getByLabelText(/Yêu cầu dịch vụ đang thực hiện/), {
       target: { value: "12" },
     });
+    expect(screen.getByLabelText(/Yêu cầu dịch vụ đang thực hiện/)).toHaveClass(
+      "field-select",
+    );
 
     await waitFor(() => expect(getFulfillments).toHaveBeenCalledWith(12));
     const dateSelect = screen.getByLabelText(
@@ -139,6 +145,36 @@ describe("ComplaintsPage", () => {
     });
   });
 
+  it("places the submit button on its own form row", async () => {
+    render(<ComplaintsPage variant="customer" />);
+
+    const submit = await screen.findByRole("button", {
+      name: "Gửi khiếu nại",
+    });
+    expect(submit).toHaveClass("complaint-form__submit");
+    expect(submit.closest("form")).toHaveClass("complaint-form");
+  });
+
+  it("collapses long complaint content and expands it per row", async () => {
+    vi.mocked(getComplaints).mockResolvedValue([
+      { ...complaint, id: 5, content: "a".repeat(200) },
+      { ...complaint, id: 6, content: "Nội dung ngắn" },
+    ]);
+
+    render(<ComplaintsPage variant="admin" />);
+
+    const toggles = await screen.findAllByRole("button", {
+      name: "Xem thêm",
+    });
+    expect(toggles).toHaveLength(1);
+    expect(screen.getByText(`${"a".repeat(140)}…`)).toBeInTheDocument();
+
+    fireEvent.click(toggles[0]);
+
+    expect(screen.getByRole("button", { name: "Thu gọn" })).toBeInTheDocument();
+    expect(screen.getByText("a".repeat(200))).toBeInTheDocument();
+  });
+
   it("shows the admin queue without the customer create form", async () => {
     render(<ComplaintsPage variant="admin" />);
 
@@ -146,7 +182,7 @@ describe("ComplaintsPage", () => {
       await screen.findByRole("heading", { name: "Hàng chờ khiếu nại" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Khách hàng #7")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "#5" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Chi tiết" })).toHaveAttribute(
       "href",
       "/admin/complaints/5",
     );
@@ -162,7 +198,7 @@ describe("ComplaintsPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Khiếu nại liên quan" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "#5" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Chi tiết" })).toHaveAttribute(
       "href",
       "/employee/complaints/5",
     );
