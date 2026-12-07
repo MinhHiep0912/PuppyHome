@@ -43,6 +43,8 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/health",
                                 "/api/services",
+                                "/api/news",
+                                "/api/news/**",
                                 "/api/auth/csrf")
                         .permitAll()
                         .requestMatchers(
@@ -152,6 +154,10 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/admin/services",
                                 "/api/admin/services/**")
+                        .hasRole("ADMIN")
+                        .requestMatchers(
+                                "/api/admin/news",
+                                "/api/admin/news/**")
                         .hasRole("ADMIN")
                         .anyRequest().denyAll());
 
