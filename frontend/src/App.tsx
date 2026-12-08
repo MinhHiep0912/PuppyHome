@@ -13,13 +13,11 @@ import { EmployeeShell } from "./features/employee/EmployeeShell";
 import { TasksPage } from "./features/tasks/TasksPage";
 import { ComplaintsPage } from "./features/complaints/ComplaintsPage";
 import { ComplaintDetailPage } from "./features/complaints/ComplaintDetailPage";
+import { AdminNewsPage } from "./features/news/AdminNewsPage";
+import { PublicNewsPage } from "./features/news/PublicNewsPage";
 import { ApplicationShell } from "./features/shell/ApplicationShell";
 import { CustomerShell } from "./features/shell/CustomerShell";
-import {
-  GuestHomePage,
-  GuestNewsPage,
-  GuestServicesPage,
-} from "./features/guest/GuestPages";
+import { GuestHomePage, GuestServicesPage } from "./features/guest/GuestPages";
 import { GuestShell } from "./features/guest/GuestShell";
 import "./App.css";
 
@@ -40,6 +38,11 @@ function App() {
   const customerPath = isCustomerRoute ? path : "/customer";
   const isEmployeeRoute = path === "/employee" || path.startsWith("/employee/");
   const employeePath = isEmployeeRoute ? path : "/employee";
+  const customerNewsMatch = customerPath.match(
+    /^\/customer\/news(?:\/([^/]+))?$/,
+  );
+  const publicNewsMatch = path.match(/^\/news(?:\/([^/]+))?$/);
+  const isPublicNewsRoute = publicNewsMatch !== null;
   const customerComplaintsMatch = complaintsPathMatch(
     customerPath,
     "/customer",
@@ -84,6 +87,8 @@ function App() {
     if (!isCheckingSession && admin && canManageServices) {
       if (
         path !== "/admin/services" &&
+        path !== "/admin/news" &&
+        !isPublicNewsRoute &&
         path !== "/admin/service-requests" &&
         path !== "/admin/employees" &&
         path !== "/admin/tasks" &&
@@ -98,7 +103,9 @@ function App() {
     }
 
     if (!isCheckingSession && employee && !isEmployeeRoute) {
-      window.history.replaceState({}, "", "/employee/");
+      if (!isPublicNewsRoute) {
+        window.history.replaceState({}, "", "/employee/");
+      }
     }
 
     if (!isCheckingSession && employee && employeePath === "/employee/login") {
@@ -122,6 +129,7 @@ function App() {
     isCheckingSession,
     isCustomerRoute,
     isEmployeeRoute,
+    isPublicNewsRoute,
     isAdminComplaintsPath,
     path,
   ]);
@@ -179,7 +187,7 @@ function App() {
         activePage={
           customerPath === "/customer/services"
             ? "services"
-            : customerPath === "/customer/news"
+            : customerNewsMatch
               ? "news"
               : customerPath === "/customer/game-accounts"
                 ? "game-accounts"
@@ -229,7 +237,12 @@ function App() {
         {customerPath === "/customer/complaints" && (
           <ComplaintsPage variant="customer" />
         )}
-        {customerPath === "/customer/news" && <GuestNewsPage />}
+        {customerNewsMatch && (
+          <PublicNewsPage
+            basePath="/customer/news"
+            slug={customerNewsMatch[1]}
+          />
+        )}
         {customerPath === "/customer/account" && (
           <section
             className="guest-page-state"
@@ -243,10 +256,10 @@ function App() {
         )}
         {isCustomerRoute &&
           !customerComplaintsMatch &&
+          !customerNewsMatch &&
           ![
             "/customer",
             "/customer/services",
-            "/customer/news",
             "/customer/game-accounts",
             "/customer/service-requests",
             "/customer/account",
@@ -284,19 +297,25 @@ function App() {
               ? "employees"
               : path === "/admin/tasks"
                 ? "tasks"
-                : adminComplaintsMatch
-                  ? "complaints"
-                  : "services"
+                : path === "/admin/news" || isPublicNewsRoute
+                  ? "news"
+                  : adminComplaintsMatch
+                    ? "complaints"
+                    : "services"
         }
         isLoggingOut={isLoggingOut}
         logoutError={authError}
         onLogout={() => void handleLogout()}
       >
-        {path === "/admin/services" ||
-        path === "/" ||
-        path === "/services" ||
-        path === "/news" ||
-        path === "/login" ? (
+        {path === "/admin/news" ? (
+          <AdminNewsPage />
+        ) : isPublicNewsRoute ? (
+          <PublicNewsPage basePath="/news" slug={publicNewsMatch?.[1]} />
+        ) : path === "/admin/services" ||
+          path === "/" ||
+          path === "/services" ||
+          path === "/news" ||
+          path === "/login" ? (
           <AdminServicesPage />
         ) : path === "/admin/service-requests" ? (
           <ServiceRequestsPage isAdmin />
@@ -330,11 +349,13 @@ function App() {
       <EmployeeShell
         employee={employee}
         activePage={
-          employeePath === "/employee/tasks"
-            ? "tasks"
-            : employeeComplaintsMatch
-              ? "complaints"
-              : "overview"
+          isPublicNewsRoute
+            ? "news"
+            : employeePath === "/employee/tasks"
+              ? "tasks"
+              : employeeComplaintsMatch
+                ? "complaints"
+                : "overview"
         }
         isLoggingOut={isLoggingOut}
         logoutError={authError}
@@ -359,6 +380,9 @@ function App() {
           </section>
         )}
         {employeePath === "/employee/tasks" && <TasksPage isAdmin={false} />}
+        {isPublicNewsRoute && (
+          <PublicNewsPage basePath="/news" slug={publicNewsMatch?.[1]} />
+        )}
         {employeeComplaintsMatch && employeeComplaintId !== null && (
           <ComplaintDetailPage
             variant="employee"
@@ -404,10 +428,10 @@ function App() {
     );
   }
 
-  if (path === "/news") {
+  if (publicNewsMatch) {
     return (
       <GuestShell activePage="news">
-        <GuestNewsPage />
+        <PublicNewsPage basePath="/news" slug={publicNewsMatch[1]} />
       </GuestShell>
     );
   }

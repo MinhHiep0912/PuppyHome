@@ -4,7 +4,7 @@ import "../shell/ApplicationShell.css";
 
 interface EmployeeShellProps {
   employee: Employee;
-  activePage?: "overview" | "tasks" | "complaints";
+  activePage?: "overview" | "tasks" | "complaints" | "news";
   isLoggingOut: boolean;
   logoutError: string | null;
   onLogout: () => void;
@@ -112,6 +112,14 @@ export function EmployeeShell({
             <span aria-hidden="true">✎</span>
             Khiếu nại
           </a>
+          <a
+            href="/news"
+            aria-current={activePage === "news" ? "page" : undefined}
+            className={`application-shell__nav-item${activePage === "news" ? " application-shell__nav-item--active" : ""}`}
+          >
+            <span aria-hidden="true">▤</span>
+            Tin tức
+          </a>
         </nav>
 
         <button
@@ -134,7 +142,9 @@ export function EmployeeShell({
                 ? "Công việc của tôi"
                 : activePage === "complaints"
                   ? "Khiếu nại"
-                  : "Tổng quan"}
+                  : activePage === "news"
+                    ? "Tin tức"
+                    : "Tổng quan"}
             </strong>
           </div>
 
