@@ -86,6 +86,23 @@ export async function getAdminNews(
   return (await response.json()) as NewsPage<AdminNewsListItem>;
 }
 
+export interface AdminNewsCounts {
+  published: number;
+  unpublished: number;
+}
+
+export async function getAdminNewsCounts(): Promise<AdminNewsCounts> {
+  const [published, unpublished] = await Promise.all([
+    getAdminNews(0, 1, "PUBLISHED"),
+    getAdminNews(0, 1, "UNPUBLISHED"),
+  ]);
+
+  return {
+    published: published.totalElements,
+    unpublished: unpublished.totalElements,
+  };
+}
+
 async function sendMutation(
   url: string,
   method: "POST" | "PUT" | "DELETE",

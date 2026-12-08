@@ -39,6 +39,40 @@ function formatDate(value: string | null): string {
   return new Intl.DateTimeFormat("vi-VN", { dateStyle: "long" }).format(date);
 }
 
+function NewsDetailContent({ detail }: { detail: NewsDetail }) {
+  const coverImageUrl = safeHttpUrl(detail.coverImageUrl);
+  const externalLink = safeHttpUrl(detail.externalLink);
+
+  return (
+    <>
+      <div className="public-news-detail__meta">
+        <span>{categoryLabels[detail.category]}</span>
+        <time dateTime={detail.publishedAt ?? undefined}>
+          {formatDate(detail.publishedAt)}
+        </time>
+      </div>
+      <h2>{detail.title}</h2>
+      {coverImageUrl && (
+        <img className="public-news-detail__image" src={coverImageUrl} alt="" />
+      )}
+      {detail.summary && (
+        <p className="public-news-detail__summary">{detail.summary}</p>
+      )}
+      <div className="public-news-detail__content">{detail.content}</div>
+      {externalLink && (
+        <a
+          className="public-news-detail__external"
+          href={externalLink}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Xem liên kết liên quan
+        </a>
+      )}
+    </>
+  );
+}
+
 interface PublicNewsPageProps {
   basePath: string;
   slug?: string;
@@ -48,7 +82,16 @@ export function PublicNewsPage({ basePath, slug }: PublicNewsPageProps) {
   const [category, setCategory] = useState<NewsCategory | "">("");
   const [page, setPage] = useState(0);
   const [newsPage, setNewsPage] = useState<NewsPage<NewsListItem> | null>(null);
-  const [detail, setDetail] = useState<NewsDetail | null>(null);
+  const [detailsBySlug, setDetailsBySlug] = useState<
+    Record<string, NewsDetail>
+  >({});
+  const [expandedSlug, setExpandedSlug] = useState<string | null>(slug ?? null);
+  const [detailLoadingSlug, setDetailLoadingSlug] = useState<string | null>(
+    null,
+  );
+  const [detailErrorsBySlug, setDetailErrorsBySlug] = useState<
+    Record<string, string>
+  >({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
@@ -61,7 +104,6 @@ export function PublicNewsPage({ basePath, slug }: PublicNewsPageProps) {
       setIsLoading(true);
       setError(null);
       setErrorStatus(null);
-      setDetail(null);
 
       try {
         const result = await getNews(page, PAGE_SIZE, category || undefined);
@@ -72,7 +114,12 @@ export function PublicNewsPage({ basePath, slug }: PublicNewsPageProps) {
 
         if (!cancelled) {
           setNewsPage(result);
-          setDetail(selectedNews);
+          if (selectedNews) {
+            setDetailsBySlug((current) => ({
+              ...current,
+              [selectedNews.slug]: selectedNews,
+            }));
+          }
         }
       } catch (caughtError: unknown) {
         if (!cancelled) {
@@ -96,13 +143,54 @@ export function PublicNewsPage({ basePath, slug }: PublicNewsPageProps) {
     };
   }, [category, page, retryKey, slug]);
 
+  useEffect(() => {
+    setExpandedSlug(slug ?? null);
+  }, [slug]);
+
   const selectedSlug = slug || newsPage?.content[0]?.slug;
+  const selectedDetail = selectedSlug
+    ? (detailsBySlug[selectedSlug] ?? null)
+    : null;
   const pageCount = newsPage?.totalPages ?? 0;
   const isNotFound = errorStatus === 404 && slug !== undefined;
   const permissionError = errorStatus === 401 || errorStatus === 403;
 
   function retry(): void {
     setRetryKey((current) => current + 1);
+  }
+
+  async function loadMobileDetail(slugToLoad: string): Promise<void> {
+    setDetailErrorsBySlug((current) => {
+      const next = { ...current };
+      delete next[slugToLoad];
+      return next;
+    });
+    setDetailLoadingSlug(slugToLoad);
+    try {
+      const loaded = await getNewsDetail(slugToLoad);
+      setDetailsBySlug((current) => ({ ...current, [slugToLoad]: loaded }));
+    } catch (caughtError: unknown) {
+      setDetailErrorsBySlug((current) => ({
+        ...current,
+        [slugToLoad]:
+          caughtError instanceof Error
+            ? caughtError.message
+            : "Không thể tải nội dung tin.",
+      }));
+    } finally {
+      setDetailLoadingSlug(null);
+    }
+  }
+
+  async function toggleMobileDetail(item: NewsListItem): Promise<void> {
+    if (expandedSlug === item.slug) {
+      setExpandedSlug(null);
+      return;
+    }
+
+    setExpandedSlug(item.slug);
+    if (detailsBySlug[item.slug]) return;
+    await loadMobileDetail(item.slug);
   }
 
   return (
@@ -165,7 +253,10 @@ export function PublicNewsPage({ basePath, slug }: PublicNewsPageProps) {
       {!isLoading && !error && newsPage && newsPage.content.length > 0 && (
         <>
           <div className="public-news__layout">
-            <nav className="public-news__list" aria-label="Danh sách tin tức">
+            <nav
+              className="public-news__list public-news__list--desktop"
+              aria-label="Danh sách tin tức"
+            >
               {newsPage.content.map((item) => {
                 const imageUrl = safeHttpUrl(item.coverImageUrl);
                 return (
@@ -205,45 +296,93 @@ export function PublicNewsPage({ basePath, slug }: PublicNewsPageProps) {
             </nav>
 
             <article className="public-news-detail" aria-live="polite">
-              {detail ? (
-                <>
-                  <div className="public-news-detail__meta">
-                    <span>{categoryLabels[detail.category]}</span>
-                    <time dateTime={detail.publishedAt ?? undefined}>
-                      {formatDate(detail.publishedAt)}
-                    </time>
-                  </div>
-                  <h2>{detail.title}</h2>
-                  {safeHttpUrl(detail.coverImageUrl) && (
-                    <img
-                      className="public-news-detail__image"
-                      src={safeHttpUrl(detail.coverImageUrl) ?? undefined}
-                      alt=""
-                    />
-                  )}
-                  {detail.summary && (
-                    <p className="public-news-detail__summary">
-                      {detail.summary}
-                    </p>
-                  )}
-                  <div className="public-news-detail__content">
-                    {detail.content}
-                  </div>
-                  {safeHttpUrl(detail.externalLink) && (
-                    <a
-                      className="public-news-detail__external"
-                      href={safeHttpUrl(detail.externalLink) ?? undefined}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Xem liên kết liên quan
-                    </a>
-                  )}
-                </>
+              {selectedDetail ? (
+                <NewsDetailContent detail={selectedDetail} />
               ) : (
                 <p>Chọn một tin để xem nội dung.</p>
               )}
             </article>
+
+            <div
+              className="public-news__list public-news__list--mobile"
+              role="list"
+              aria-label="Danh sách tin tức"
+            >
+              {newsPage.content.map((item) => {
+                const imageUrl = safeHttpUrl(item.coverImageUrl);
+                const isExpanded = expandedSlug === item.slug;
+                const cachedDetail = detailsBySlug[item.slug];
+                const detailId = `news-detail-${item.id}`;
+
+                return (
+                  <article
+                    className="public-news-accordion"
+                    key={item.id}
+                    role="listitem"
+                  >
+                    <button
+                      className="public-news-accordion__toggle"
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={detailId}
+                      onClick={() => void toggleMobileDetail(item)}
+                    >
+                      {imageUrl ? (
+                        <img src={imageUrl} alt="" loading="lazy" />
+                      ) : (
+                        <span
+                          className="public-news-accordion__placeholder"
+                          aria-hidden="true"
+                        >
+                          PH
+                        </span>
+                      )}
+                      <span className="public-news-accordion__body">
+                        <span className="public-news-accordion__category">
+                          {categoryLabels[item.category]}
+                        </span>
+                        <strong>{item.title}</strong>
+                        <span>{formatDate(item.publishedAt)}</span>
+                      </span>
+                      <span className="public-news-accordion__action">
+                        {isExpanded ? "Thu gọn" : "Xem chi tiết"}
+                      </span>
+                    </button>
+                    <div
+                      className="public-news-accordion__panel"
+                      id={detailId}
+                      aria-live="polite"
+                      hidden={!isExpanded}
+                    >
+                      {isExpanded &&
+                        (detailLoadingSlug === item.slug ? (
+                          <p role="status">Đang tải nội dung tin...</p>
+                        ) : detailErrorsBySlug[item.slug] ? (
+                          <ErrorBadge message={detailErrorsBySlug[item.slug]}>
+                            <button
+                              type="button"
+                              onClick={() => void loadMobileDetail(item.slug)}
+                            >
+                              Thử lại
+                            </button>
+                          </ErrorBadge>
+                        ) : cachedDetail ? (
+                          <>
+                            <div className="public-news-detail">
+                              <NewsDetailContent detail={cachedDetail} />
+                            </div>
+                            <a
+                              href={`${basePath}/${encodeURIComponent(item.slug)}`}
+                            >
+                              Mở trang chi tiết
+                            </a>
+                          </>
+                        ) : null)}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
           </div>
 
           {pageCount > 1 && (

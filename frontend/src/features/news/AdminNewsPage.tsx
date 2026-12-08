@@ -11,6 +11,7 @@ import {
   createAdminNews,
   deleteAdminNews,
   getAdminNews,
+  getAdminNewsCounts,
   getNewsDetail,
   NewsApiError,
   updateAdminNews,
@@ -90,6 +91,10 @@ export function AdminNewsPage() {
   const [page, setPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<NewsStatus | "">("");
   const [totalPages, setTotalPages] = useState(0);
+  const [newsCounts, setNewsCounts] = useState({
+    published: 0,
+    unpublished: 0,
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [permissionDenied, setPermissionDenied] = useState(false);
@@ -111,14 +116,14 @@ export function AdminNewsPage() {
       setLoadError(null);
       setPermissionDenied(false);
       try {
-        const result = await getAdminNews(
-          page,
-          PAGE_SIZE,
-          statusFilter || undefined,
-        );
+        const [result, counts] = await Promise.all([
+          getAdminNews(page, PAGE_SIZE, statusFilter || undefined),
+          getAdminNewsCounts(),
+        ]);
         if (!cancelled) {
           setNews(result.content);
           setTotalPages(result.totalPages);
+          setNewsCounts(counts);
         }
       } catch (error: unknown) {
         if (!cancelled) {
@@ -277,7 +282,20 @@ export function AdminNewsPage() {
         <a className="admin-news__public-link" href="/news">
           Xem trang công khai
         </a>
-        {!isLoading && !loadError && <span>{news.length} tin trên trang</span>}
+        {!isLoading && !loadError && (
+          <div className="admin-news__counts" aria-label="Tổng số tin theo trạng thái">
+            <span>
+              <strong>{newsCounts.published}</strong> đã xuất bản
+            </span>
+            <span>
+              <strong>{newsCounts.unpublished}</strong> chưa xuất bản
+            </span>
+            <span>
+              <strong>{newsCounts.published + newsCounts.unpublished}</strong>{" "}
+              tổng cộng
+            </span>
+          </div>
+        )}
       </header>
 
       {feedback && (

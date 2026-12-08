@@ -15,6 +15,7 @@
 
 .admin-news__heading {
   margin-bottom: 22px;
+  flex-wrap: wrap;
 }
 
 .admin-news__heading h1 {
@@ -36,6 +37,26 @@
   font-weight: 750;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.admin-news__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-news__counts span {
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  padding: 8px 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.admin-news__counts strong {
+  color: var(--text-strong);
 }
 
 .admin-news__panel {
