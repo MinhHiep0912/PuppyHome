@@ -69,8 +69,8 @@ describe("PublicNewsPage", () => {
     render(<PublicNewsPage basePath="/customer/news" slug={item.slug} />);
 
     expect(
-      await screen.findByRole("heading", { name: item.title }),
-    ).toBeInTheDocument();
+      await screen.findAllByRole("heading", { name: item.title }),
+    ).toHaveLength(2);
     expect(getNewsDetail).toHaveBeenCalledWith(item.slug);
     expect(
       screen.getByRole("link", { name: /Sự kiện tuần này/ }),
@@ -78,6 +78,38 @@ describe("PublicNewsPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Trang sau" }));
     expect(getNews).toHaveBeenLastCalledWith(1, 10, undefined);
+  });
+
+  it("expands a compact mobile news row and loads its detail on demand", async () => {
+    const secondItem: NewsListItem = {
+      ...item,
+      id: 5,
+      title: "Thông tin nhiệm vụ",
+      slug: "thong-tin-nhiem-vu",
+      category: "QUEST",
+    };
+    vi.mocked(getNews).mockResolvedValue(page([item, secondItem]));
+    vi.mocked(getNewsDetail).mockImplementation(async (slug) => ({
+      ...detail,
+      id: slug === secondItem.slug ? secondItem.id : item.id,
+      slug,
+      title: slug === secondItem.slug ? secondItem.title : item.title,
+      content: `Chi tiết ${slug}`,
+    }));
+
+    render(<PublicNewsPage basePath="/news" />);
+    const toggle = await screen.findByRole("button", {
+      name: /Thông tin nhiệm vụ/,
+    });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(toggle);
+
+    expect(
+      await screen.findByText("Chi tiết thong-tin-nhiem-vu"),
+    ).toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(getNewsDetail).toHaveBeenCalledWith(secondItem.slug);
   });
 
   it("shows a clear empty state", async () => {

@@ -3,6 +3,7 @@ import {
   createAdminNews,
   deleteAdminNews,
   getAdminNews,
+  getAdminNewsCounts,
   getNews,
 } from "./newsApi";
 
@@ -49,6 +50,45 @@ describe("newsApi", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/admin/news?page=0&size=10&status=UNPUBLISHED",
       expect.objectContaining({ credentials: "same-origin" }),
+    );
+  });
+
+  it("derives all-record status counts from each filtered page envelope", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          content: [],
+          page: 0,
+          size: 1,
+          totalElements: 17,
+          totalPages: 17,
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          content: [],
+          page: 0,
+          size: 1,
+          totalElements: 4,
+          totalPages: 4,
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getAdminNewsCounts()).resolves.toEqual({
+      published: 17,
+      unpublished: 4,
+    });
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "/api/admin/news?page=0&size=1&status=PUBLISHED",
+      expect.any(Object),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/api/admin/news?page=0&size=1&status=UNPUBLISHED",
+      expect.any(Object),
     );
   });
 

@@ -5,6 +5,7 @@ import {
   createAdminNews,
   deleteAdminNews,
   getAdminNews,
+  getAdminNewsCounts,
   getNewsDetail,
   updateAdminNews,
 } from "./newsApi";
@@ -14,6 +15,7 @@ vi.mock("./newsApi", () => ({
   createAdminNews: vi.fn(),
   deleteAdminNews: vi.fn(),
   getAdminNews: vi.fn(),
+  getAdminNewsCounts: vi.fn(),
   getNewsDetail: vi.fn(),
   updateAdminNews: vi.fn(),
   NewsApiError: class NewsApiError extends Error {
@@ -60,6 +62,10 @@ describe("AdminNewsPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(getAdminNews).mockResolvedValue(page());
+    vi.mocked(getAdminNewsCounts).mockResolvedValue({
+      published: 0,
+      unpublished: 0,
+    });
     vi.mocked(createAdminNews).mockResolvedValue(saved);
     vi.mocked(updateAdminNews).mockResolvedValue(saved);
     vi.mocked(deleteAdminNews).mockResolvedValue();
@@ -166,5 +172,23 @@ describe("AdminNewsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Thử tải lại" }));
     expect(await screen.findByText("Chưa có tin")).toBeInTheDocument();
     expect(getAdminNews).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows published and unpublished totals across all pages", async () => {
+    vi.mocked(getAdminNewsCounts).mockResolvedValue({
+      published: 17,
+      unpublished: 4,
+    });
+
+    render(<AdminNewsPage />);
+    expect(
+      await screen.findByLabelText("Tổng số tin theo trạng thái"),
+    ).toHaveTextContent("17 đã xuất bản");
+    expect(
+      screen.getByLabelText("Tổng số tin theo trạng thái"),
+    ).toHaveTextContent("4 chưa xuất bản");
+    expect(
+      screen.getByLabelText("Tổng số tin theo trạng thái"),
+    ).toHaveTextContent("21 tổng cộng");
   });
 });
