@@ -15,6 +15,18 @@ vi.mock("./features/admin-services/AdminServicesPage", () => ({
   AdminServicesPage: () => <div>Trang quản lý dịch vụ</div>,
 }));
 
+vi.mock("./features/news/AdminNewsPage", () => ({
+  AdminNewsPage: () => <div>Trang quản lý tin tức</div>,
+}));
+
+vi.mock("./features/news/PublicNewsPage", () => ({
+  PublicNewsPage: ({ basePath, slug }: { basePath: string; slug?: string }) => (
+    <div>
+      Tin tức {basePath} {slug ?? "danh sách"}
+    </div>
+  ),
+}));
+
 vi.mock("./features/service-requests/ServiceRequestsPage", () => ({
   ServiceRequestsPage: () => <div>Trang yêu cầu dịch vụ</div>,
 }));
@@ -103,6 +115,33 @@ describe("admin service route access", () => {
     render(<App />);
     expect(screen.getByText("Trang yêu cầu dịch vụ")).toBeInTheDocument();
   });
+
+  it("renders the Admin News page for ROLE_ADMIN", () => {
+    window.history.replaceState({}, "", "/admin/news");
+    vi.mocked(useAuth).mockReturnValue({
+      ...baseAuthState,
+      admin: { username: "admin", authorities: ["ROLE_ADMIN"] },
+    });
+
+    render(<App />);
+    expect(screen.getByText("Trang quản lý tin tức")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tin tức" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("allows Admin to read the public news route", () => {
+    window.history.replaceState({}, "", "/news/sky-event");
+    vi.mocked(useAuth).mockReturnValue({
+      ...baseAuthState,
+      admin: { username: "admin", authorities: ["ROLE_ADMIN"] },
+    });
+
+    render(<App />);
+    expect(screen.getByText("Tin tức /news sky-event")).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/news/sky-event");
+  });
 });
 
 describe("guest and login shell separation", () => {
@@ -137,6 +176,16 @@ describe("guest and login shell separation", () => {
       "page",
     );
     expect(document.querySelector(".customer-shell")).not.toBeInTheDocument();
+  });
+
+  it("renders public news list and detail routes", () => {
+    window.history.replaceState({}, "", "/news/sky-event");
+    render(<App />);
+    expect(screen.getByText("Tin tức /news sky-event")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tin tức" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("renders the Customer registration form", () => {
@@ -201,6 +250,42 @@ describe("guest and login shell separation", () => {
       screen.getByRole("heading", { name: "Thông tin khách hàng" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Tài khoản" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("renders customer news detail inside the customer shell", () => {
+    window.history.replaceState({}, "", "/customer/news/sky-event");
+    vi.mocked(useAuth).mockReturnValue({
+      ...baseAuthState,
+      customer: {
+        username: "customer@example.com",
+        authorities: ["ROLE_CUSTOMER"],
+      },
+    });
+
+    render(<App />);
+    expect(
+      screen.getByText("Tin tức /customer/news sky-event"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Tin tức" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("renders public news inside the Employee shell without redirecting", () => {
+    window.history.replaceState({}, "", "/news/sky-event");
+    vi.mocked(useAuth).mockReturnValue({
+      ...baseAuthState,
+      employee: { username: "employee", authorities: ["ROLE_EMPLOYEE"] },
+    });
+
+    render(<App />);
+    expect(screen.getByText("Tin tức /news sky-event")).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/news/sky-event");
+    expect(screen.getByRole("link", { name: "Tin tức" })).toHaveAttribute(
       "aria-current",
       "page",
     );
