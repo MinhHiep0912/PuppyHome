@@ -43,6 +43,7 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/health",
                                 "/api/services",
+                                "/api/services/*/reviews",
                                 "/api/news",
                                 "/api/news/**",
                                 "/api/auth/csrf")
@@ -71,6 +72,18 @@ public class SecurityConfig {
                                 HttpMethod.POST,
                                 "/api/service-requests")
                         .hasRole("CUSTOMER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/service-requests/*/reviews")
+                        .hasRole("CUSTOMER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/reviews/mine")
+                        .hasRole("CUSTOMER")
+                        .requestMatchers(
+                                "/api/admin/reviews",
+                                "/api/admin/reviews/**")
+                        .hasRole("ADMIN")
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/service-requests/*/cancel")
