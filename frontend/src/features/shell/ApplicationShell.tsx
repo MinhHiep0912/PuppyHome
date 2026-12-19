@@ -10,6 +10,7 @@ interface ApplicationShellProps {
     | "employees"
     | "tasks"
     | "complaints"
+    | "reviews"
     | "news";
   isLoggingOut: boolean;
   logoutError: string | null;
@@ -144,6 +145,14 @@ export function ApplicationShell({
             <span aria-hidden="true">▤</span>
             Tin tức
           </a>
+          <a
+            href="/admin/reviews"
+            aria-current={activePage === "reviews" ? "page" : undefined}
+            className={`application-shell__nav-item${activePage === "reviews" ? " application-shell__nav-item--active" : ""}`}
+          >
+            <span aria-hidden="true">★</span>
+            Đánh giá
+          </a>
           <span className="application-shell__nav-item application-shell__nav-item--blocked">
             <span aria-hidden="true">◷</span>
             Chức năng khác — chờ tích hợp
@@ -174,7 +183,9 @@ export function ApplicationShell({
                       ? "Khiếu nại"
                       : activePage === "news"
                         ? "Quản lý tin tức"
-                        : "Quản lý dịch vụ"}
+                        : activePage === "reviews"
+                          ? "Kiểm duyệt đánh giá"
+                          : "Quản lý dịch vụ"}
             </strong>
           </div>
 

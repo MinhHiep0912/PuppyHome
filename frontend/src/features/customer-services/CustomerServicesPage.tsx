@@ -2,8 +2,12 @@ import { useEffect, useState } from "react";
 import type { Service } from "../service-catalog/service";
 import { getPublishedServices } from "../service-catalog/serviceApi";
 import { PriceDisplayUnitSelector } from "../service-catalog/PriceDisplayUnitSelector";
-import { formatServicePrice, type PriceDisplayUnit } from "../service-catalog/price";
+import {
+  formatServicePrice,
+  type PriceDisplayUnit,
+} from "../service-catalog/price";
 import { ErrorBadge } from "../shared/ErrorBadge";
+import { PublicReviewList } from "../reviews/ReviewComponents";
 import "./CustomerServicesPage.css";
 
 export function CustomerServicesPage() {
@@ -82,7 +86,10 @@ export function CustomerServicesPage() {
 
       {!isLoading && !error && services.length > 0 && (
         <>
-          <PriceDisplayUnitSelector value={displayUnit} onChange={setDisplayUnit} />
+          <PriceDisplayUnitSelector
+            value={displayUnit}
+            onChange={setDisplayUnit}
+          />
           <div className="customer-services__grid">
             {services.map((service) => (
               <article className="customer-service-card" key={service.id}>
@@ -102,7 +109,9 @@ export function CustomerServicesPage() {
                   </div>
                 )}
                 <div className="customer-service-card__content">
-                  <span className="customer-service-card__eyebrow">DỊCH VỤ</span>
+                  <span className="customer-service-card__eyebrow">
+                    DỊCH VỤ
+                  </span>
                   <h2 title={service.name}>{service.name}</h2>
                   <p className="customer-service-card__description">
                     {service.shortDescription ||
@@ -129,6 +138,7 @@ export function CustomerServicesPage() {
                       )}
                     </p>
                   )}
+                  <PublicReviewList serviceId={service.id} />
                 </div>
               </article>
             ))}

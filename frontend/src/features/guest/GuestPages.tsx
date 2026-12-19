@@ -3,6 +3,7 @@ import type { Service } from "../service-catalog/service";
 import { getPublishedServices } from "../service-catalog/serviceApi";
 import { ErrorBadge } from "../shared/ErrorBadge";
 import { PriceDisplayUnitSelector } from "../service-catalog/PriceDisplayUnitSelector";
+import { PublicReviewList } from "../reviews/ReviewComponents";
 import {
   formatServicePrice,
   type PriceDisplayUnit,
@@ -155,6 +156,7 @@ export function GuestServicesPage() {
                     )}
                   </p>
                   <a href="/login">Đăng nhập để tiếp tục</a>
+                  <PublicReviewList serviceId={service.id} />
                 </div>
               </article>
             ))}

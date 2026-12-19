@@ -19,6 +19,7 @@ import { ApplicationShell } from "./features/shell/ApplicationShell";
 import { CustomerShell } from "./features/shell/CustomerShell";
 import { GuestHomePage, GuestServicesPage } from "./features/guest/GuestPages";
 import { GuestShell } from "./features/guest/GuestShell";
+import { AdminReviewsPage } from "./features/reviews/AdminReviewsPage";
 import "./App.css";
 
 function normalizedPath(): string {
@@ -90,6 +91,7 @@ function App() {
         path !== "/admin/news" &&
         !isPublicNewsRoute &&
         path !== "/admin/service-requests" &&
+        path !== "/admin/reviews" &&
         path !== "/admin/employees" &&
         path !== "/admin/tasks" &&
         !isAdminComplaintsPath
@@ -301,7 +303,9 @@ function App() {
                   ? "news"
                   : adminComplaintsMatch
                     ? "complaints"
-                    : "services"
+                    : path === "/admin/reviews"
+                      ? "reviews"
+                      : "services"
         }
         isLoggingOut={isLoggingOut}
         logoutError={authError}
@@ -319,6 +323,8 @@ function App() {
           <AdminServicesPage />
         ) : path === "/admin/service-requests" ? (
           <ServiceRequestsPage isAdmin />
+        ) : path === "/admin/reviews" ? (
+          <AdminReviewsPage />
         ) : path === "/admin/employees" ? (
           <EmployeesPage />
         ) : path === "/admin/tasks" ? (

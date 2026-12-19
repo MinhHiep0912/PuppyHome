@@ -13,6 +13,9 @@ import {
   updateServiceRequestStatus,
 } from "./serviceRequestApi";
 import type { ServiceRequest, ServiceRequestStatus } from "./serviceRequest";
+import type { Review } from "../reviews/review";
+import { getMyReviews } from "../reviews/reviewApi";
+import { CustomerReviewForm } from "../reviews/ReviewComponents";
 import "./ServiceRequestsPage.css";
 
 interface ServiceRequestsPageProps {
@@ -68,6 +71,7 @@ export function ServiceRequestsPage({ isAdmin }: ServiceRequestsPageProps) {
   const [fulfillmentRequestId, setFulfillmentRequestId] = useState<
     number | null
   >(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,6 +96,12 @@ export function ServiceRequestsPage({ isAdmin }: ServiceRequestsPageProps) {
               serviceData.filter((service) => service.priceAmount !== null),
             );
             setAccounts(accountData);
+          }
+          try {
+            const mineReviews = await getMyReviews();
+            if (!cancelled) setReviews(mineReviews);
+          } catch {
+            if (!cancelled) setReviews([]);
           }
         }
       } catch (error: unknown) {
@@ -425,6 +435,20 @@ export function ServiceRequestsPage({ isAdmin }: ServiceRequestsPageProps) {
                                   </button>
                                 ),
                               )}
+                            {!isAdmin && request.status === "DONE" && (
+                              <CustomerReviewForm
+                                serviceRequestId={request.id}
+                                existing={
+                                  reviews.find(
+                                    (review) =>
+                                      review.serviceRequestId === request.id,
+                                  ) ?? null
+                                }
+                                onCreated={(review) =>
+                                  setReviews((current) => [...current, review])
+                                }
+                              />
+                            )}
                           </div>
                         </td>
                       </tr>
