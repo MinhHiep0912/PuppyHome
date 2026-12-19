@@ -1,0 +1,213 @@
+.review-panel,
+.public-review-list,
+.admin-reviews {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.review-panel,
+.admin-reviews {
+  padding: 18px;
+}
+
+.review-panel h3,
+.admin-reviews h1,
+.public-review-list h3 {
+  margin-top: 0;
+  color: var(--text-strong);
+}
+
+.review-form {
+  display: grid;
+  gap: 10px;
+}
+
+.review-form label,
+.admin-review-card label {
+  display: grid;
+  gap: 6px;
+  color: var(--sky-900);
+  font-weight: 650;
+}
+
+.review-form textarea,
+.admin-review-card textarea,
+.admin-review-card select {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid rgba(7, 89, 133, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 10px 12px;
+  color: var(--text-strong);
+  font: inherit;
+}
+
+.review-form textarea,
+.admin-review-card textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.review-rating {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.review-rating button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.review-rating button[aria-pressed="true"] {
+  background: var(--sky-500);
+  color: white;
+}
+
+.review-counter,
+.review-metadata {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.review-submit,
+.admin-review-card__actions button {
+  justify-self: start;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--sky-400), var(--sky-600));
+  padding: 9px 13px;
+  color: white;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.review-submit:disabled,
+.admin-review-card__actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.review-status,
+.admin-review-status {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 5px 9px;
+  background: rgba(74, 114, 145, 0.14);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.review-status--approved,
+.admin-review-status--approved {
+  background: rgba(16, 122, 70, 0.13);
+  color: #17653f;
+}
+
+.review-status--rejected,
+.admin-review-status--rejected {
+  background: rgba(180, 35, 24, 0.12);
+  color: #a32119;
+}
+
+.review-status--pending,
+.admin-review-status--pending {
+  background: rgba(234, 179, 8, 0.16);
+  color: #7a5b00;
+}
+
+.public-review-list {
+  margin-top: 14px;
+  padding: 14px;
+}
+
+.public-review-list ul,
+.admin-reviews__list,
+.review-moderation-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.public-review-list li {
+  border-top: 1px solid rgba(7, 89, 133, 0.12);
+  padding: 10px 0;
+}
+
+.public-review-list li:first-child {
+  border-top: 0;
+}
+
+.public-review-list p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-review-filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.admin-review-filters button {
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  padding: 8px 12px;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.admin-review-filters button[aria-pressed="true"] {
+  background: var(--sky-600);
+  color: white;
+}
+
+.admin-reviews__list {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-review-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.5fr);
+  gap: 14px;
+  border: 1px solid rgba(7, 89, 133, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.38);
+  padding: 14px;
+}
+
+.admin-review-card__actions {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.admin-review-card__actions button:last-child {
+  background: linear-gradient(135deg, #fb7185, #c0263a);
+}
+
+.review-moderation-history li {
+  border-top: 1px solid rgba(7, 89, 133, 0.12);
+  padding: 8px 0;
+  font-size: 13px;
+}
+
+@media (max-width: 700px) {
+  .admin-review-card {
+    grid-template-columns: 1fr;
+  }
+}
