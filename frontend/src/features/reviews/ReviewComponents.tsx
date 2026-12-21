@@ -1,4 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { createPortal } from "react-dom";
 import { ErrorBadge } from "../shared/ErrorBadge";
 import { createReview, getPublicReviews } from "./reviewApi";
 import type { Review } from "./review";
@@ -18,23 +24,59 @@ export function CustomerReviewForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
 
-  if (existing) {
-    return (
-      <div className="review-panel" aria-label="Trạng thái đánh giá">
-        <h3>Đánh giá của bạn</h3>
-        <p>
-          Xếp hạng: <strong>{existing.rating}/5</strong>
-        </p>
-        {existing.content && <p>{existing.content}</p>}
-        <span
-          className={`review-status review-status--${existing.moderationStatus.toLowerCase()}`}
-        >
-          {statusLabel(existing.moderationStatus)}
-        </span>
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (isOpen) {
+      wasOpenRef.current = true;
+      closeRef.current?.focus();
+      document.body.classList.add("review-dialog-open");
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      document.body.classList.remove("review-dialog-open");
+      triggerRef.current?.focus();
+    }
+
+    return () => {
+      document.body.classList.remove("review-dialog-open");
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function handleKeyDown(event: globalThis.KeyboardEvent): void {
+      if (event.key === "Escape" && !saving) {
+        setIsOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const dialog = document.querySelector<HTMLElement>(
+        `[data-review-dialog="${serviceRequestId}"]`,
+      );
+      const focusable = dialog?.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), textarea:not(:disabled), input:not(:disabled)',
+      );
+      if (!focusable?.length) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, saving, serviceRequestId]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,47 +109,138 @@ export function CustomerReviewForm({
     }
   }
 
-  return (
-    <div className="review-panel">
-      <h3>Gửi đánh giá</h3>
-      {error && <ErrorBadge message={error} />}
-      {success && <p role="status">{success}</p>}
-      <form className="review-form" onSubmit={submit}>
-        <label>
-          Rating bắt buộc
-          <span className="review-rating" role="radiogroup" aria-label="Rating">
-            {[1, 2, 3, 4, 5].map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={rating === value}
-                aria-label={`${value} sao`}
-                aria-pressed={rating === value}
-                onClick={() => setRating(value)}
-                disabled={saving}
-              >
-                {value}
-              </button>
-            ))}
-          </span>
-        </label>
-        <label>
-          Nội dung (tùy chọn)
-          <textarea
-            value={content}
-            maxLength={1000}
-            onChange={(event) => setContent(event.target.value)}
+  const dialog = isOpen ? (
+    <div
+      className="review-dialog-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !saving) {
+          setIsOpen(false);
+        }
+      }}
+    >
+      <div
+        className="review-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`review-dialog-title-${serviceRequestId}`}
+        data-review-dialog={serviceRequestId}
+      >
+        <header className="review-dialog__header">
+          <div>
+            <p className="review-dialog__eyebrow">
+              YÊU CẦU #{serviceRequestId}
+            </p>
+            <h2 id={`review-dialog-title-${serviceRequestId}`}>
+              {existing ? "Đánh giá của bạn" : "Gửi đánh giá"}
+            </h2>
+          </div>
+          <button
+            ref={closeRef}
+            className="review-dialog__close"
+            type="button"
+            aria-label="Đóng đánh giá"
+            onClick={() => setIsOpen(false)}
             disabled={saving}
-            placeholder="Chia sẻ trải nghiệm của bạn"
-          />
-          <span className="review-counter">{content.length}/1000</span>
-        </label>
-        <button className="review-submit" type="submit" disabled={saving}>
-          {saving ? "Đang gửi..." : "Gửi đánh giá"}
-        </button>
-      </form>
+          >
+            ×
+          </button>
+        </header>
+
+        <div className="review-dialog__content">
+          {error && <ErrorBadge message={error} />}
+          {success && <p className="review-success" role="status">{success}</p>}
+          {existing ? (
+            <div className="review-readonly">
+              <p>
+                <strong>Rating:</strong> {existing.rating}/5 sao
+              </p>
+              <p>
+                <span
+                  className={`review-status review-status--${existing.moderationStatus.toLowerCase()}`}
+                >
+                  {statusLabel(existing.moderationStatus)}
+                </span>
+              </p>
+              {existing.content && (
+                <div className="review-readonly__content">{existing.content}</div>
+              )}
+            </div>
+          ) : (
+            <form className="review-form" onSubmit={submit}>
+              <fieldset className="review-rating">
+                <legend>Rating bắt buộc</legend>
+                <div className="review-rating__options">
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <label
+                      className={`review-rating__option${rating === value ? " review-rating__option--selected" : ""}`}
+                      key={value}
+                    >
+                      <input
+                        type="radio"
+                        name={`review-rating-${serviceRequestId}`}
+                        value={value}
+                        checked={rating === value}
+                        onChange={() => setRating(value)}
+                        disabled={saving}
+                      />
+                      <span aria-hidden="true">★</span>
+                      <span className="review-rating__sr-only">
+                        {value} sao
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <p className="review-rating__selection" aria-live="polite">
+                  {rating > 0
+                    ? `Bạn chọn ${rating}/5 sao`
+                    : "Chọn từ 1 đến 5 sao"}
+                </p>
+              </fieldset>
+              <label className="review-form__content">
+                Nội dung (tùy chọn)
+                <textarea
+                  value={content}
+                  rows={3}
+                  maxLength={1000}
+                  onChange={(event) => setContent(event.target.value)}
+                  disabled={saving}
+                  placeholder="Chia sẻ trải nghiệm của bạn"
+                />
+                <span className="review-counter">{content.length}/1000</span>
+              </label>
+              <button className="review-submit" type="submit" disabled={saving}>
+                {saving ? "Đang gửi..." : "Gửi đánh giá"}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
     </div>
+  ) : null;
+
+  return (
+    <>
+      <div className="review-trigger">
+        {existing && (
+          <span
+            className={`review-status review-status--${existing.moderationStatus.toLowerCase()}`}
+          >
+            {statusLabel(existing.moderationStatus)}
+          </span>
+        )}
+        <button
+          ref={triggerRef}
+          className="review-trigger__button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(true)}
+        >
+          {existing ? "Xem đánh giá" : "Đánh giá"}
+        </button>
+      </div>
+      {dialog && createPortal(dialog, document.body)}
+    </>
   );
 }
 
