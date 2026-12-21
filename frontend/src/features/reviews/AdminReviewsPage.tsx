@@ -24,6 +24,9 @@ export function AdminReviewsPage() {
   const [error, setError] = useState<string | null>(null);
   const [reasons, setReasons] = useState<Record<number, string>>({});
   const [pendingId, setPendingId] = useState<number | null>(null);
+  const [expandedReviewIds, setExpandedReviewIds] = useState<Set<number>>(
+    () => new Set(),
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -111,30 +114,65 @@ export function AdminReviewsPage() {
         <ul className="admin-reviews__list">
           {reviews.map((review) => (
             <li className="admin-review-card" key={review.id}>
-              <div>
-                <span
-                  className={`admin-review-status admin-review-status--${review.moderationStatus.toLowerCase()}`}
-                >
-                  {statusLabel(review.moderationStatus)}
-                </span>
-                <p>
+              <div className="admin-review-card__main">
+                <div className="admin-review-card__identity">
                   <strong>
                     {review.customerDisplayName ?? `Customer #${review.userId}`}
                   </strong>
-                </p>
-                <p>
+                  <span
+                    className={`admin-review-status admin-review-status--${review.moderationStatus.toLowerCase()}`}
+                  >
+                    {statusLabel(review.moderationStatus)}
+                  </span>
+                </div>
+                <p className="admin-review-card__metadata">
                   Yêu cầu #{review.serviceRequestId} · Dịch vụ #
                   {review.serviceId}
                 </p>
-                <p>
+                <p className="admin-review-card__rating">
                   Rating: <strong>{review.rating}/5</strong>
                 </p>
-                {review.content && <p>{review.content}</p>}
+                <div className="admin-review-card__content">
+                  <p
+                    className={
+                      expandedReviewIds.has(review.id)
+                        ? "admin-review-card__content-text"
+                        : "admin-review-card__content-text admin-review-card__content-text--collapsed"
+                    }
+                  >
+                    {review.content || "Không có nội dung đánh giá."}
+                  </p>
+                  {review.content &&
+                    (review.content.length > 180 ||
+                      review.content.split(/\r?\n/).length > 3) && (
+                      <button
+                        className="admin-review-card__toggle"
+                        type="button"
+                        aria-expanded={expandedReviewIds.has(review.id)}
+                        onClick={() =>
+                          setExpandedReviewIds((current) => {
+                            const next = new Set(current);
+                            if (next.has(review.id)) {
+                              next.delete(review.id);
+                            } else {
+                              next.add(review.id);
+                            }
+                            return next;
+                          })
+                        }
+                      >
+                        {expandedReviewIds.has(review.id)
+                          ? "Ẩn bớt"
+                          : "Xem thêm"}
+                      </button>
+                    )}
+                </div>
               </div>
-              <div className="admin-review-card__actions">
-                <label>
+              <div className="admin-review-card__moderation">
+                <label className="admin-review-card__reason">
                   Lý do (tùy chọn)
                   <textarea
+                    rows={2}
                     maxLength={500}
                     value={reasons[review.id] ?? ""}
                     onChange={(event) =>
@@ -149,20 +187,28 @@ export function AdminReviewsPage() {
                     {(reasons[review.id] ?? "").length}/500
                   </span>
                 </label>
-                <button
-                  type="button"
-                  disabled={pendingId === review.id}
-                  onClick={() => void moderate(review.id, "APPROVED")}
-                >
-                  Duyệt
-                </button>
-                <button
-                  type="button"
-                  disabled={pendingId === review.id}
-                  onClick={() => void moderate(review.id, "REJECTED")}
-                >
-                  Từ chối
-                </button>
+                <div className="admin-review-card__actions">
+                  {review.moderationStatus !== "APPROVED" && (
+                    <button
+                      className="admin-review-action admin-review-action--approve"
+                      type="button"
+                      disabled={pendingId === review.id}
+                      onClick={() => void moderate(review.id, "APPROVED")}
+                    >
+                      Duyệt
+                    </button>
+                  )}
+                  {review.moderationStatus !== "REJECTED" && (
+                    <button
+                      className="admin-review-action admin-review-action--reject"
+                      type="button"
+                      disabled={pendingId === review.id}
+                      onClick={() => void moderate(review.id, "REJECTED")}
+                    >
+                      Từ chối
+                    </button>
+                  )}
+                </div>
               </div>
             </li>
           ))}
