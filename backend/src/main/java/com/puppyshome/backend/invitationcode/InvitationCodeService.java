@@ -1,5 +1,6 @@
 package com.puppyshome.backend.invitationcode;
 
+import com.puppyshome.backend.audit.AuditService;
 import com.puppyshome.backend.auth.AccessContext;
 import com.puppyshome.backend.auth.AccessContextResolver;
 import com.puppyshome.backend.employee.EmployeeProfileEntity;
@@ -20,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class InvitationCodeService {
@@ -28,6 +30,7 @@ public class InvitationCodeService {
     private final GameAccountRepository gameAccountRepository;
     private final EmployeeProfileRepository employeeProfileRepository;
     private final AccessContextResolver accessContextResolver;
+    private final AuditService auditService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -36,11 +39,13 @@ public class InvitationCodeService {
             InvitationCodeRepository invitationCodeRepository,
             GameAccountRepository gameAccountRepository,
             EmployeeProfileRepository employeeProfileRepository,
-            AccessContextResolver accessContextResolver) {
+            AccessContextResolver accessContextResolver,
+            AuditService auditService) {
         this.invitationCodeRepository = invitationCodeRepository;
         this.gameAccountRepository = gameAccountRepository;
         this.employeeProfileRepository = employeeProfileRepository;
         this.accessContextResolver = accessContextResolver;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -73,6 +78,13 @@ public class InvitationCodeService {
                 normalizeNote(request.note()));
         invitationCodeRepository.saveAndFlush(code);
         entityManager.refresh(code);
+        auditService.record(
+                "INVITATION_CODE_CREATE",
+                "INVITATION_CODE",
+                code.getId(),
+                null,
+                codeAuditFields(code),
+                null);
         return toResponse(code);
     }
 
@@ -82,9 +94,17 @@ public class InvitationCodeService {
             Long codeId,
             InvitationCodeUpsertRequest request) {
         InvitationCodeEntity code = getRequiredAccessibleCode(authentication, codeId);
+        Map<String, Object> before = codeAuditFields(code);
         code.update(request.code().trim(), normalizeNote(request.note()));
         invitationCodeRepository.saveAndFlush(code);
         entityManager.refresh(code);
+        auditService.record(
+                "INVITATION_CODE_UPDATE",
+                "INVITATION_CODE",
+                code.getId(),
+                before,
+                codeAuditFields(code),
+                null);
         return toResponse(code);
     }
 
@@ -98,8 +118,16 @@ public class InvitationCodeService {
         if (code.getDeletedAt() != null) {
             return;
         }
+        Map<String, Object> before = codeAuditFields(code);
         code.softDelete(LocalDateTime.now());
         invitationCodeRepository.saveAndFlush(code);
+        auditService.record(
+                "INVITATION_CODE_DELETE",
+                "INVITATION_CODE",
+                code.getId(),
+                before,
+                null,
+                null);
     }
 
     @Transactional
@@ -132,7 +160,28 @@ public class InvitationCodeService {
         code.markUsed(employee, LocalDateTime.now());
         invitationCodeRepository.saveAndFlush(code);
         entityManager.refresh(code);
+        auditService.record(
+                "INVITATION_CODE_MARK_USED",
+                "INVITATION_CODE",
+                code.getId(),
+                null,
+                codeAuditFields(code),
+                null);
         return toResponse(code);
+    }
+
+    private Map<String, Object> codeAuditFields(InvitationCodeEntity code) {
+        Map<String, Object> fields = new java.util.HashMap<>();
+        fields.put("gameAccountId", code.getGameAccount().getId());
+        fields.put("note", code.getNote());
+        fields.put(
+                "usedByEmployeeId",
+                code.getUsedByEmployee() == null
+                        ? null
+                        : code.getUsedByEmployee().getId());
+        fields.put("usedAt", code.getUsedAt());
+        fields.put("deleted", code.getDeletedAt() != null);
+        return fields;
     }
 
     private GameAccountEntity getRequiredAccessibleAccount(

@@ -4,6 +4,9 @@ import com.puppyshome.backend.auth.AccessContext;
 import com.puppyshome.backend.auth.AccessContextResolver;
 import com.puppyshome.backend.auth.UserEntity;
 import com.puppyshome.backend.auth.UserRepository;
+import com.puppyshome.backend.audit.AuditService;
+import com.puppyshome.backend.notification.NotificationEntity;
+import com.puppyshome.backend.notification.NotificationService;
 import com.puppyshome.backend.review.dto.ReviewCreateRequest;
 import com.puppyshome.backend.review.dto.ReviewDetailResponse;
 import com.puppyshome.backend.review.dto.ReviewModerationRequest;
@@ -21,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ReviewService {
@@ -30,6 +34,8 @@ public class ReviewService {
     private final ServiceRequestRepository serviceRequestRepository;
     private final UserRepository userRepository;
     private final AccessContextResolver accessContextResolver;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -39,12 +45,16 @@ public class ReviewService {
             ReviewModerationRepository moderationRepository,
             ServiceRequestRepository serviceRequestRepository,
             UserRepository userRepository,
-            AccessContextResolver accessContextResolver) {
+            AccessContextResolver accessContextResolver,
+            AuditService auditService,
+            NotificationService notificationService) {
         this.reviewRepository = reviewRepository;
         this.moderationRepository = moderationRepository;
         this.serviceRequestRepository = serviceRequestRepository;
         this.userRepository = userRepository;
         this.accessContextResolver = accessContextResolver;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -157,6 +167,17 @@ public class ReviewService {
             moderationRepository.saveAndFlush(new ReviewModerationEntity(
                     review, admin, previousStatus, request.status(), reason));
             entityManager.refresh(review);
+            auditService.record(
+                    "REVIEW_MODERATION",
+                    "REVIEW",
+                    review.getId(),
+                    Map.of("moderationStatus", previousStatus),
+                    Map.of("moderationStatus", review.getModerationStatus()),
+                    reason);
+            notificationService.notify(
+                    review.getUserId(),
+                    NotificationEntity.TYPE_SYSTEM,
+                    "review:" + review.getId());
         }
         return getAdminDetail(id);
     }

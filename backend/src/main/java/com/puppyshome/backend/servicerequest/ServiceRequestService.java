@@ -2,8 +2,12 @@ package com.puppyshome.backend.servicerequest;
 
 import com.puppyshome.backend.auth.AccessContext;
 import com.puppyshome.backend.auth.AccessContextResolver;
+import com.puppyshome.backend.auth.RoleEntity;
 import com.puppyshome.backend.auth.UserEntity;
 import com.puppyshome.backend.auth.UserRepository;
+import com.puppyshome.backend.audit.AuditService;
+import com.puppyshome.backend.notification.NotificationEntity;
+import com.puppyshome.backend.notification.NotificationService;
 import com.puppyshome.backend.gameaccount.GameAccountEntity;
 import com.puppyshome.backend.gameaccount.GameAccountRepository;
 import com.puppyshome.backend.service.ServiceEntity;
@@ -23,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ServiceRequestService {
@@ -37,6 +42,8 @@ public class ServiceRequestService {
     private final ServiceRepository serviceRepository;
     private final AccessContextResolver accessContextResolver;
     private final TaskService taskService;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -47,13 +54,17 @@ public class ServiceRequestService {
             GameAccountRepository gameAccountRepository,
             ServiceRepository serviceRepository,
             AccessContextResolver accessContextResolver,
-            TaskService taskService) {
+            TaskService taskService,
+            AuditService auditService,
+            NotificationService notificationService) {
         this.serviceRequestRepository = serviceRequestRepository;
         this.userRepository = userRepository;
         this.gameAccountRepository = gameAccountRepository;
         this.serviceRepository = serviceRepository;
         this.accessContextResolver = accessContextResolver;
         this.taskService = taskService;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -119,6 +130,20 @@ public class ServiceRequestService {
 
         serviceRequestRepository.saveAndFlush(entity);
         entityManager.refresh(entity);
+        auditService.record(
+                "SERVICE_REQUEST_CREATE",
+                "SERVICE_REQUEST",
+                entity.getId(),
+                null,
+                Map.of(
+                        "status", entity.getStatus(),
+                        "serviceId", entity.getServiceId(),
+                        "customerId", entity.getCustomerId()),
+                null);
+        notificationService.notifyRole(
+                RoleEntity.CODE_ADMIN,
+                NotificationEntity.TYPE_REQUEST,
+                "service-request:" + entity.getId());
         return toResponse(entity);
     }
 
@@ -130,12 +155,24 @@ public class ServiceRequestService {
         if (!ServiceRequestEntity.STATUS_NEW.equals(request.getStatus())) {
             throw conflict("INVALID_STATUS_TRANSITION");
         }
+        String previousStatus = request.getStatus();
         request.updateStatus(
                 ServiceRequestEntity.STATUS_CANCELLED,
                 "CUSTOMER",
                 request.getCustomerId());
         serviceRequestRepository.saveAndFlush(request);
         entityManager.refresh(request);
+        auditService.record(
+                "SERVICE_REQUEST_CANCEL",
+                "SERVICE_REQUEST",
+                request.getId(),
+                Map.of("status", previousStatus),
+                Map.of("status", request.getStatus()),
+                null);
+        notificationService.notifyRole(
+                RoleEntity.CODE_ADMIN,
+                NotificationEntity.TYPE_REQUEST,
+                "service-request:" + request.getId());
         return toResponse(request);
     }
 
@@ -152,6 +189,7 @@ public class ServiceRequestService {
             throw conflict("INVALID_STATUS_TRANSITION");
         }
 
+        String previousStatus = request.getStatus();
         Long actorId = userRepository
                 .findByLoginIdentifier(authentication.getName())
                 .orElseThrow(() -> notFound("Không tìm thấy người dùng."))
@@ -160,6 +198,17 @@ public class ServiceRequestService {
         serviceRequestRepository.saveAndFlush(request);
         entityManager.refresh(request);
         taskService.syncFromServiceRequest(request);
+        auditService.record(
+                "SERVICE_REQUEST_STATUS",
+                "SERVICE_REQUEST",
+                request.getId(),
+                Map.of("status", previousStatus),
+                Map.of("status", request.getStatus()),
+                null);
+        notificationService.notify(
+                request.getCustomerId(),
+                NotificationEntity.TYPE_REQUEST,
+                "service-request:" + request.getId());
         return toResponse(request);
     }
 

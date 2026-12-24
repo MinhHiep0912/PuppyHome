@@ -2,6 +2,7 @@ package com.puppyshome.backend.auth;
 
 import java.util.List;
 
+import com.puppyshome.backend.audit.AuditService;
 import com.puppyshome.backend.auth.dto.LoginRequest;
 import com.puppyshome.backend.auth.dto.LoginResponse;
 import com.puppyshome.backend.auth.dto.RegisterRequest;
@@ -44,6 +45,7 @@ public class AuthController {
     private final CustomerProfileRepository customerProfileRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     public AuthController(
             AuthenticationManager authenticationManager,
@@ -51,13 +53,15 @@ public class AuthController {
             UserRepository userRepository,
             CustomerProfileRepository customerProfileRepository,
             RoleRepository roleRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            AuditService auditService) {
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
         this.userRepository = userRepository;
         this.customerProfileRepository = customerProfileRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
     }
 
     @PostMapping("/register")
@@ -117,6 +121,7 @@ public class AuthController {
         }
 
         saveAuthenticationSession(authentication, request, response);
+        auditService.recordAuthEvent("AUTH_REGISTER", authentication, request);
 
         LoginResponse loginResponse = buildLoginResponse(authentication);
 
@@ -149,6 +154,7 @@ public class AuthController {
                             loginRequest.password()));
         } catch (AuthenticationException exception) {
             SecurityContextHolder.clearContext();
+            auditService.recordAuthEvent("AUTH_LOGIN_FAILED", null, request);
 
             ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                     HttpStatus.UNAUTHORIZED,
@@ -159,6 +165,7 @@ public class AuthController {
         }
 
         saveAuthenticationSession(authentication, request, response);
+        auditService.recordAuthEvent("AUTH_LOGIN_SUCCESS", authentication, request);
 
         LoginResponse loginResponse = buildLoginResponse(authentication);
 

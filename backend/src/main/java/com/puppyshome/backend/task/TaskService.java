@@ -5,6 +5,9 @@ import com.puppyshome.backend.auth.AccessContextResolver;
 import com.puppyshome.backend.auth.RoleEntity;
 import com.puppyshome.backend.auth.UserEntity;
 import com.puppyshome.backend.auth.UserRepository;
+import com.puppyshome.backend.audit.AuditService;
+import com.puppyshome.backend.notification.NotificationEntity;
+import com.puppyshome.backend.notification.NotificationService;
 import com.puppyshome.backend.employee.EmployeeProfileEntity;
 import com.puppyshome.backend.employee.EmployeeProfileRepository;
 import com.puppyshome.backend.invitationcode.InvitationCodeEntity;
@@ -24,7 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -36,6 +41,8 @@ public class TaskService {
     private final EmployeeProfileRepository employeeProfileRepository;
     private final InvitationCodeRepository invitationCodeRepository;
     private final AccessContextResolver accessContextResolver;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -46,13 +53,17 @@ public class TaskService {
             UserRepository userRepository,
             EmployeeProfileRepository employeeProfileRepository,
             InvitationCodeRepository invitationCodeRepository,
-            AccessContextResolver accessContextResolver) {
+            AccessContextResolver accessContextResolver,
+            AuditService auditService,
+            NotificationService notificationService) {
         this.taskRepository = taskRepository;
         this.historyRepository = historyRepository;
         this.userRepository = userRepository;
         this.employeeProfileRepository = employeeProfileRepository;
         this.invitationCodeRepository = invitationCodeRepository;
         this.accessContextResolver = accessContextResolver;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -176,6 +187,19 @@ public class TaskService {
                 TaskAssignmentHistoryEntity.ACTION_CLAIM,
                 null, task.getCurrentAssignee(), null);
         entityManager.refresh(task);
+        auditService.record(
+                "TASK_CLAIM",
+                "TASK",
+                task.getId(),
+                Map.of("status", TaskEntity.STATUS_OPEN),
+                Map.of(
+                        "status", task.getStatus(),
+                        "assigneeId", task.getCurrentAssigneeId()),
+                null);
+        notificationService.notifyRole(
+                "ADMIN",
+                NotificationEntity.TYPE_TASK,
+                "task:" + task.getId());
         return toResponse(task);
     }
 
@@ -207,6 +231,21 @@ public class TaskService {
         task.release();
         taskRepository.saveAndFlush(task);
         entityManager.refresh(task);
+        auditService.record(
+                "TASK_RELEASE",
+                "TASK",
+                task.getId(),
+                Map.of(
+                        "status", TaskEntity.STATUS_IN_PROGRESS,
+                        "assigneeId", previousAssignee.getId()),
+                Map.of("status", task.getStatus()),
+                null);
+        if (!previousAssignee.getId().equals(context.userId())) {
+            notificationService.notify(
+                    previousAssignee.getId(),
+                    NotificationEntity.TYPE_TASK,
+                    "task:" + task.getId());
+        }
         return toResponse(task);
     }
 
@@ -241,6 +280,7 @@ public class TaskService {
         }
 
         UserEntity previousAssignee = task.getCurrentAssignee();
+        String previousStatus = task.getStatus();
         saveHistory(task, actor,
                 TaskAssignmentHistoryEntity.ACTION_REASSIGN,
                 previousAssignee, target,
@@ -248,6 +288,32 @@ public class TaskService {
         task.reassignTo(target);
         taskRepository.saveAndFlush(task);
         entityManager.refresh(task);
+        Map<String, Object> reassignBefore = new HashMap<>();
+        reassignBefore.put("status", previousStatus);
+        reassignBefore.put(
+                "assigneeId",
+                previousAssignee == null ? null : previousAssignee.getId());
+        auditService.record(
+                "TASK_REASSIGN",
+                "TASK",
+                task.getId(),
+                reassignBefore,
+                Map.of(
+                        "status", task.getStatus(),
+                        "assigneeId", target.getId()),
+                normalizeReason(request.reason()));
+        notificationService.notify(
+                target.getId(),
+                NotificationEntity.TYPE_TASK,
+                "task:" + task.getId());
+        if (previousAssignee != null
+                && !previousAssignee.getId().equals(target.getId())
+                && !previousAssignee.getId().equals(context.userId())) {
+            notificationService.notify(
+                    previousAssignee.getId(),
+                    NotificationEntity.TYPE_TASK,
+                    "task:" + task.getId());
+        }
         return toResponse(task);
     }
 

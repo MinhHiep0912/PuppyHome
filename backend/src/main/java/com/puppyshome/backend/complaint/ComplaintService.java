@@ -2,8 +2,12 @@ package com.puppyshome.backend.complaint;
 
 import com.puppyshome.backend.auth.AccessContext;
 import com.puppyshome.backend.auth.AccessContextResolver;
+import com.puppyshome.backend.auth.RoleEntity;
 import com.puppyshome.backend.auth.UserEntity;
 import com.puppyshome.backend.auth.UserRepository;
+import com.puppyshome.backend.audit.AuditService;
+import com.puppyshome.backend.notification.NotificationEntity;
+import com.puppyshome.backend.notification.NotificationService;
 import com.puppyshome.backend.complaint.dto.ComplaintCreateRequest;
 import com.puppyshome.backend.complaint.dto.ComplaintDecisionRequest;
 import com.puppyshome.backend.complaint.dto.ComplaintDetailResponse;
@@ -33,6 +37,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -50,6 +55,8 @@ public class ComplaintService {
     private final AccessContextResolver accessContextResolver;
     private final FulfillmentPeriodCalculator periodCalculator;
     private final ComplaintImageStorage imageStorage;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -64,7 +71,9 @@ public class ComplaintService {
             TaskAssignmentHistoryRepository assignmentHistoryRepository,
             AccessContextResolver accessContextResolver,
             FulfillmentPeriodCalculator periodCalculator,
-            ComplaintImageStorage imageStorage) {
+            ComplaintImageStorage imageStorage,
+            AuditService auditService,
+            NotificationService notificationService) {
         this.complaintRepository = complaintRepository;
         this.evidenceRepository = evidenceRepository;
         this.messageRepository = messageRepository;
@@ -75,6 +84,8 @@ public class ComplaintService {
         this.accessContextResolver = accessContextResolver;
         this.periodCalculator = periodCalculator;
         this.imageStorage = imageStorage;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -112,6 +123,20 @@ public class ComplaintService {
                         request.relatedDate(),
                         request.content().trim()));
         entityManager.refresh(complaint);
+        auditService.record(
+                "COMPLAINT_CREATE",
+                "COMPLAINT",
+                complaint.getId(),
+                null,
+                Map.of(
+                        "serviceRequestId", complaint.getServiceRequestId(),
+                        "customerId", complaint.getCustomerId(),
+                        "status", complaint.getStatus()),
+                null);
+        notificationService.notifyRole(
+                RoleEntity.CODE_ADMIN,
+                NotificationEntity.TYPE_COMPLAINT,
+                "complaint:" + complaint.getId());
         return toResponse(complaint);
     }
 
@@ -259,6 +284,13 @@ public class ComplaintService {
         evidence.markDeleted(getActor(context), nowInApplicationZone());
         evidenceRepository.saveAndFlush(evidence);
         imageStorage.delete(evidence.getStorageKey());
+        auditService.record(
+                "COMPLAINT_EVIDENCE_DELETE",
+                "COMPLAINT_EVIDENCE",
+                evidenceId,
+                Map.of("complaintId", complaint.getId(), "deleted", false),
+                Map.of("complaintId", complaint.getId(), "deleted", true),
+                null);
     }
 
     @Transactional
@@ -292,6 +324,26 @@ public class ComplaintService {
         }
         complaintRepository.saveAndFlush(complaint);
         entityManager.refresh(message);
+        auditService.record(
+                "COMPLAINT_MESSAGE",
+                "COMPLAINT",
+                complaint.getId(),
+                null,
+                Map.of(
+                        "kind", kind,
+                        "status", complaint.getStatus()),
+                null);
+        if (context.customer()) {
+            notificationService.notifyRole(
+                    RoleEntity.CODE_ADMIN,
+                    NotificationEntity.TYPE_COMPLAINT,
+                    "complaint:" + complaint.getId());
+        } else {
+            notificationService.notify(
+                    complaint.getCustomerId(),
+                    NotificationEntity.TYPE_COMPLAINT,
+                    "complaint:" + complaint.getId());
+        }
         return toMessageResponse(message);
     }
 
@@ -309,9 +361,21 @@ public class ComplaintService {
                 || !ComplaintEntity.STATUS_REVIEWING.equals(request.status())) {
             throw conflict("COMPLAINT_NOT_ALLOWED");
         }
+        String previousStatus = complaint.getStatus();
         complaint.updateStatus(ComplaintEntity.STATUS_REVIEWING);
         complaintRepository.saveAndFlush(complaint);
         entityManager.refresh(complaint);
+        auditService.record(
+                "COMPLAINT_STATUS",
+                "COMPLAINT",
+                complaint.getId(),
+                Map.of("status", previousStatus),
+                Map.of("status", complaint.getStatus()),
+                null);
+        notificationService.notify(
+                complaint.getCustomerId(),
+                NotificationEntity.TYPE_COMPLAINT,
+                "complaint:" + complaint.getId());
         return toResponse(complaint);
     }
 
@@ -341,11 +405,25 @@ public class ComplaintService {
                 reason,
                 nowInApplicationZone());
         resolutionRepository.saveAndFlush(resolution);
+        String previousStatus = complaint.getStatus();
         complaint.updateStatus("ACCEPT".equals(request.decision())
                 ? ComplaintEntity.STATUS_RESOLVED
                 : ComplaintEntity.STATUS_REJECTED);
         complaintRepository.saveAndFlush(complaint);
         entityManager.refresh(complaint);
+        auditService.record(
+                "COMPLAINT_DECISION",
+                "COMPLAINT",
+                complaint.getId(),
+                Map.of("status", previousStatus),
+                Map.of(
+                        "status", complaint.getStatus(),
+                        "decision", request.decision()),
+                reason);
+        notificationService.notify(
+                complaint.getCustomerId(),
+                NotificationEntity.TYPE_COMPLAINT,
+                "complaint:" + complaint.getId());
         return toResponse(complaint);
     }
 
@@ -404,7 +482,7 @@ public class ComplaintService {
             ComplaintEntity complaint,
             Long evidenceId) {
         return evidenceRepository.findByIdAndComplaint_Id(
-                        evidenceId, complaint.getId())
+                evidenceId, complaint.getId())
                 .orElseThrow(() -> notFound("Không tìm thấy evidence."));
     }
 

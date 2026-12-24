@@ -4,6 +4,9 @@ import com.puppyshome.backend.auth.AccessContext;
 import com.puppyshome.backend.auth.AccessContextResolver;
 import com.puppyshome.backend.auth.UserEntity;
 import com.puppyshome.backend.auth.UserRepository;
+import com.puppyshome.backend.audit.AuditService;
+import com.puppyshome.backend.notification.NotificationEntity;
+import com.puppyshome.backend.notification.NotificationService;
 import com.puppyshome.backend.fulfillment.dto.FulfillmentDecisionRequest;
 import com.puppyshome.backend.fulfillment.dto.FulfillmentDecisionResponse;
 import com.puppyshome.backend.fulfillment.dto.FulfillmentEntryResponse;
@@ -42,6 +45,8 @@ public class FulfillmentService {
     private final UserRepository userRepository;
     private final AccessContextResolver accessContextResolver;
     private final FulfillmentPeriodCalculator periodCalculator;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -53,7 +58,9 @@ public class FulfillmentService {
             TaskRepository taskRepository,
             UserRepository userRepository,
             AccessContextResolver accessContextResolver,
-            FulfillmentPeriodCalculator periodCalculator) {
+            FulfillmentPeriodCalculator periodCalculator,
+            AuditService auditService,
+            NotificationService notificationService) {
         this.serviceRequestRepository = serviceRequestRepository;
         this.fulfillmentRepository = fulfillmentRepository;
         this.decisionRepository = decisionRepository;
@@ -61,6 +68,8 @@ public class FulfillmentService {
         this.userRepository = userRepository;
         this.accessContextResolver = accessContextResolver;
         this.periodCalculator = periodCalculator;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -102,6 +111,10 @@ public class FulfillmentService {
         Optional<DailyFulfillmentEntity> existing = fulfillmentRepository
                 .findByServiceRequest_IdAndServiceDate(
                         entity.getId(), request.serviceDate());
+        String previousStatus = existing
+                .map(DailyFulfillmentEntity::getStatus).orElse(null);
+        String previousResult = existing
+                .map(DailyFulfillmentEntity::getResult).orElse(null);
 
         DailyFulfillmentEntity saved;
         if (context.admin()) {
@@ -127,6 +140,21 @@ public class FulfillmentService {
         }
         fulfillmentRepository.saveAndFlush(saved);
         entityManager.refresh(saved);
+        Map<String, Object> fulfillmentBefore = new java.util.HashMap<>();
+        fulfillmentBefore.put("status", previousStatus);
+        fulfillmentBefore.put("result", previousResult);
+        Map<String, Object> fulfillmentAfter = new java.util.HashMap<>();
+        fulfillmentAfter.put("serviceRequestId", entity.getId());
+        fulfillmentAfter.put("serviceDate", request.serviceDate().toString());
+        fulfillmentAfter.put("status", saved.getStatus());
+        fulfillmentAfter.put("result", saved.getResult());
+        auditService.record(
+                "FULFILLMENT_UPSERT",
+                "DAILY_FULFILLMENT",
+                saved.getId(),
+                existing.isPresent() ? fulfillmentBefore : null,
+                fulfillmentAfter,
+                null);
         return toEntryResponse(saved, entity.getId(), period, nowInApplicationZone());
     }
 
@@ -178,6 +206,29 @@ public class FulfillmentService {
                 });
 
         entityManager.refresh(decision);
+        auditService.record(
+                "FULFILLMENT_DECISION",
+                "FULFILLMENT_DECISION",
+                decision.getId(),
+                Map.of("endAt", entity.getEndAt().minusDays(
+                        request.daysCompensated()).toString()),
+                Map.of(
+                        "serviceRequestId", entity.getId(),
+                        "daysCompensated", request.daysCompensated(),
+                        "newEndAt", newEndAt.toString()),
+                request.reason().trim());
+        String decisionRef = "service-request:" + entity.getId();
+        notificationService.notify(
+                entity.getCustomerId(),
+                NotificationEntity.TYPE_FULFILLMENT,
+                decisionRef);
+        taskRepository.findByServiceRequest_Id(entity.getId())
+                .map(TaskEntity::getCurrentAssignee)
+                .map(UserEntity::getId)
+                .ifPresent(assigneeId -> notificationService.notify(
+                        assigneeId,
+                        NotificationEntity.TYPE_FULFILLMENT,
+                        decisionRef));
         return new FulfillmentDecisionResponse(
                 decision.getId(),
                 decision.getServiceRequestId(),

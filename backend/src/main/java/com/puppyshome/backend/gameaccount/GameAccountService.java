@@ -1,5 +1,6 @@
 package com.puppyshome.backend.gameaccount;
 
+import com.puppyshome.backend.audit.AuditService;
 import com.puppyshome.backend.auth.AccessContextResolver;
 import com.puppyshome.backend.auth.UserEntity;
 import com.puppyshome.backend.auth.UserRepository;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class GameAccountService {
@@ -24,6 +26,7 @@ public class GameAccountService {
     private final GameAccountRepository gameAccountRepository;
     private final UserRepository userRepository;
     private final AccessContextResolver accessContextResolver;
+    private final AuditService auditService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -31,10 +34,12 @@ public class GameAccountService {
     public GameAccountService(
             GameAccountRepository gameAccountRepository,
             UserRepository userRepository,
-            AccessContextResolver accessContextResolver) {
+            AccessContextResolver accessContextResolver,
+            AuditService auditService) {
         this.gameAccountRepository = gameAccountRepository;
         this.userRepository = userRepository;
         this.accessContextResolver = accessContextResolver;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -77,6 +82,13 @@ public class GameAccountService {
 
         gameAccountRepository.saveAndFlush(account);
         entityManager.refresh(account);
+        auditService.record(
+                "GAME_ACCOUNT_CREATE",
+                "GAME_ACCOUNT",
+                account.getId(),
+                null,
+                accountAuditFields(account),
+                null);
 
         return toResponse(account);
     }
@@ -89,12 +101,20 @@ public class GameAccountService {
         GameAccountEntity account =
                 getRequiredOwnedAccount(id, resolveCustomerId(authentication));
 
+        Map<String, Object> before = accountAuditFields(account);
         account.updateDetails(
                 request.name(),
                 Boolean.TRUE.equals(request.nocape()));
 
         gameAccountRepository.saveAndFlush(account);
         entityManager.refresh(account);
+        auditService.record(
+                "GAME_ACCOUNT_UPDATE",
+                "GAME_ACCOUNT",
+                account.getId(),
+                before,
+                accountAuditFields(account),
+                null);
 
         return toResponse(account);
     }
@@ -104,8 +124,16 @@ public class GameAccountService {
         GameAccountEntity account =
                 getRequiredOwnedAccount(id, resolveCustomerId(authentication));
 
+        String previousStatus = account.getStatus();
         account.updateStatus(GameAccountEntity.STATUS_ARCHIVED);
         gameAccountRepository.saveAndFlush(account);
+        auditService.record(
+                "GAME_ACCOUNT_STATUS",
+                "GAME_ACCOUNT",
+                account.getId(),
+                Map.of("status", previousStatus),
+                Map.of("status", account.getStatus()),
+                null);
     }
 
     @Transactional
@@ -116,11 +144,27 @@ public class GameAccountService {
         GameAccountEntity account =
                 getRequiredOwnedAccount(id, resolveCustomerId(authentication));
 
+        String previousStatus = account.getStatus();
         account.updateStatus(request.status());
         gameAccountRepository.saveAndFlush(account);
         entityManager.refresh(account);
+        auditService.record(
+                "GAME_ACCOUNT_STATUS",
+                "GAME_ACCOUNT",
+                account.getId(),
+                Map.of("status", previousStatus),
+                Map.of("status", account.getStatus()),
+                null);
 
         return toResponse(account);
+    }
+
+    private Map<String, Object> accountAuditFields(GameAccountEntity account) {
+        Map<String, Object> fields = new java.util.HashMap<>();
+        fields.put("name", account.getName());
+        fields.put("nocape", account.isNocape());
+        fields.put("status", account.getStatus());
+        return fields;
     }
 
     private boolean isAdmin(Authentication authentication) {

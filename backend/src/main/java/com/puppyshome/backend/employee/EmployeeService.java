@@ -1,5 +1,6 @@
 package com.puppyshome.backend.employee;
 
+import com.puppyshome.backend.audit.AuditService;
 import com.puppyshome.backend.auth.RoleEntity;
 import com.puppyshome.backend.auth.RoleRepository;
 import com.puppyshome.backend.auth.UserEntity;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class EmployeeService {
@@ -26,6 +28,7 @@ public class EmployeeService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -34,11 +37,13 @@ public class EmployeeService {
             EmployeeProfileRepository employeeProfileRepository,
             UserRepository userRepository,
             RoleRepository roleRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            AuditService auditService) {
         this.employeeProfileRepository = employeeProfileRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
     }
 
     @Transactional(readOnly = true)
@@ -82,6 +87,16 @@ public class EmployeeService {
                 workStatus);
         employeeProfileRepository.saveAndFlush(employee);
         entityManager.refresh(employee);
+        auditService.record(
+                "EMPLOYEE_CREATE",
+                "EMPLOYEE",
+                user.getId(),
+                null,
+                Map.of(
+                        "employeeCode", employee.getEmployeeCode(),
+                        "displayName", user.getDisplayName(),
+                        "workStatus", employee.getWorkStatus()),
+                null);
         return toResponse(employee);
     }
 
@@ -92,6 +107,10 @@ public class EmployeeService {
                         HttpStatus.NOT_FOUND,
                         "Không tìm thấy Employee."));
         UserEntity user = employee.getUser();
+        String previousDisplayName = user.getDisplayName();
+        String previousWorkStatus = employee.getWorkStatus();
+        boolean passwordChanged = request.password() != null
+                && !request.password().isBlank();
 
         if (request.displayName() != null && !request.displayName().isBlank()) {
             user.updateProfile(request.displayName().trim(), null);
@@ -107,6 +126,19 @@ public class EmployeeService {
         userRepository.saveAndFlush(user);
         employeeProfileRepository.saveAndFlush(employee);
         entityManager.refresh(employee);
+        Map<String, Object> employeeAfter = new java.util.HashMap<>();
+        employeeAfter.put("displayName", user.getDisplayName());
+        employeeAfter.put("workStatus", employee.getWorkStatus());
+        employeeAfter.put("passwordChanged", passwordChanged);
+        auditService.record(
+                "EMPLOYEE_UPDATE",
+                "EMPLOYEE",
+                user.getId(),
+                Map.of(
+                        "displayName", previousDisplayName,
+                        "workStatus", previousWorkStatus),
+                employeeAfter,
+                null);
         return toResponse(employee);
     }
 

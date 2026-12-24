@@ -1,5 +1,7 @@
 package com.puppyshome.backend.config;
 
+import com.puppyshome.backend.audit.AuditService;
+
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.context.annotation.Bean;
@@ -21,7 +23,8 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            SecurityContextRepository securityContextRepository) throws Exception {
+            SecurityContextRepository securityContextRepository,
+            AuditService auditService) throws Exception {
 
         http
                 .csrf(csrf -> csrf.spa())
@@ -36,8 +39,12 @@ public class SecurityConfig {
                         .clearAuthentication(true)
                         .deleteCookies("JSESSIONID")
                         .logoutSuccessHandler(
-                                (request, response, authentication) -> response.setStatus(
-                                        HttpServletResponse.SC_NO_CONTENT)))
+                                (request, response, authentication) -> {
+                                    auditService.recordAuthEvent(
+                                            "AUTH_LOGOUT", authentication, request);
+                                    response.setStatus(
+                                            HttpServletResponse.SC_NO_CONTENT);
+                                }))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(
                                 HttpMethod.GET,
@@ -164,6 +171,22 @@ public class SecurityConfig {
                                 "/api/game-accounts",
                                 "/api/game-accounts/**")
                         .hasRole("CUSTOMER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/notifications")
+                        .authenticated()
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/notifications/*/read")
+                        .authenticated()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/notifications/read-all")
+                        .authenticated()
+                        .requestMatchers(
+                                "/api/admin/audit-logs",
+                                "/api/admin/audit-logs/**")
+                        .hasRole("ADMIN")
                         .requestMatchers(
                                 "/api/admin/services",
                                 "/api/admin/services/**")

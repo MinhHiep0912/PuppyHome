@@ -1,7 +1,11 @@
 package com.puppyshome.backend.news;
 
+import com.puppyshome.backend.auth.RoleEntity;
 import com.puppyshome.backend.auth.UserEntity;
 import com.puppyshome.backend.auth.UserRepository;
+import com.puppyshome.backend.audit.AuditService;
+import com.puppyshome.backend.notification.NotificationEntity;
+import com.puppyshome.backend.notification.NotificationService;
 import com.puppyshome.backend.news.dto.NewsAdminListItemResponse;
 import com.puppyshome.backend.news.dto.NewsAdminResponse;
 import com.puppyshome.backend.news.dto.NewsCreateRequest;
@@ -27,6 +31,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Function;
 
 @Service
@@ -34,20 +39,26 @@ public class NewsService {
 
     private static final String PUBLISHED = "PUBLISHED";
     private static final String UNPUBLISHED = "UNPUBLISHED";
-    private static final String[] CATEGORIES = {"QUEST", "EVENT", "LOCATION"};
+    private static final String[] CATEGORIES = { "QUEST", "EVENT", "LOCATION" };
     private static final ZoneId APPLICATION_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final NewsRepository newsRepository;
     private final UserRepository userRepository;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     @PersistenceContext
     private EntityManager entityManager;
 
     public NewsService(
             NewsRepository newsRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository,
+            AuditService auditService,
+            NotificationService notificationService) {
         this.newsRepository = newsRepository;
         this.userRepository = userRepository;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -120,7 +131,24 @@ public class NewsService {
                 status,
                 author.getId(),
                 publishedAt);
-        return toAdminResponse(saveAndRefresh(news));
+        NewsEntity saved = saveAndRefresh(news);
+        auditService.record(
+                "NEWS_CREATE",
+                "NEWS",
+                saved.getId(),
+                null,
+                Map.of(
+                        "title", saved.getTitle(),
+                        "slug", saved.getSlug(),
+                        "status", saved.getStatus()),
+                null);
+        if (PUBLISHED.equals(saved.getStatus())) {
+            notificationService.notifyRole(
+                    RoleEntity.CODE_CUSTOMER,
+                    NotificationEntity.TYPE_NEWS,
+                    "news:" + saved.getSlug());
+        }
+        return toAdminResponse(saved);
     }
 
     @Transactional
@@ -135,6 +163,9 @@ public class NewsService {
         NewsEntity news = newsRepository.findById(id)
                 .orElseThrow(() -> notFound("Không tìm thấy tin tức."));
         UserEntity editor = getAdmin(authentication);
+        boolean wasPublished = PUBLISHED.equals(news.getStatus());
+        String previousTitle = news.getTitle();
+        String previousSlug = news.getSlug();
 
         String title = request.isTitleProvided()
                 ? requireNonBlank(request.getTitle()).trim()
@@ -192,13 +223,43 @@ public class NewsService {
                 status,
                 editor.getId(),
                 publishedAt);
-        return toAdminResponse(saveAndRefresh(news));
+        NewsEntity saved = saveAndRefresh(news);
+        auditService.record(
+                "NEWS_UPDATE",
+                "NEWS",
+                saved.getId(),
+                Map.of(
+                        "title", previousTitle,
+                        "slug", previousSlug,
+                        "status", wasPublished ? PUBLISHED : UNPUBLISHED),
+                Map.of(
+                        "title", saved.getTitle(),
+                        "slug", saved.getSlug(),
+                        "status", saved.getStatus()),
+                null);
+        if (PUBLISHED.equals(saved.getStatus()) && !wasPublished) {
+            notificationService.notifyRole(
+                    RoleEntity.CODE_CUSTOMER,
+                    NotificationEntity.TYPE_NEWS,
+                    "news:" + saved.getSlug());
+        }
+        return toAdminResponse(saved);
     }
 
     @Transactional
     public void deleteNews(Long id) {
         NewsEntity news = newsRepository.findById(id)
                 .orElseThrow(() -> notFound("Không tìm thấy tin tức."));
+        auditService.record(
+                "NEWS_DELETE",
+                "NEWS",
+                news.getId(),
+                Map.of(
+                        "title", news.getTitle(),
+                        "slug", news.getSlug(),
+                        "status", news.getStatus()),
+                null,
+                null);
         newsRepository.delete(news);
         newsRepository.flush();
     }
