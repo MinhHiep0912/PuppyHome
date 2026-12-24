@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Employee } from "../auth/auth";
+import { NotificationBell } from "../notifications/NotificationBell";
 import "../shell/ApplicationShell.css";
 
 interface EmployeeShellProps {
@@ -147,6 +148,8 @@ export function EmployeeShell({
                     : "Tổng quan"}
             </strong>
           </div>
+
+          <NotificationBell rolePrefix="/employee" />
 
           <div className="application-shell__profile" ref={profileRef}>
             <button

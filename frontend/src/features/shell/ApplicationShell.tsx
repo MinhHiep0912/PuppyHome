@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Admin } from "../auth/auth";
+import { NotificationBell } from "../notifications/NotificationBell";
 import "./ApplicationShell.css";
 
 interface ApplicationShellProps {
@@ -11,7 +12,8 @@ interface ApplicationShellProps {
     | "tasks"
     | "complaints"
     | "reviews"
-    | "news";
+    | "news"
+    | "audit-logs";
   isLoggingOut: boolean;
   logoutError: string | null;
   onLogout: () => void;
@@ -153,6 +155,14 @@ export function ApplicationShell({
             <span aria-hidden="true">★</span>
             Đánh giá
           </a>
+          <a
+            href="/admin/audit-logs"
+            aria-current={activePage === "audit-logs" ? "page" : undefined}
+            className={`application-shell__nav-item${activePage === "audit-logs" ? " application-shell__nav-item--active" : ""}`}
+          >
+            <span aria-hidden="true">≡</span>
+            Nhật ký kiểm toán
+          </a>
           <span className="application-shell__nav-item application-shell__nav-item--blocked">
             <span aria-hidden="true">◷</span>
             Chức năng khác — chờ tích hợp
@@ -185,9 +195,13 @@ export function ApplicationShell({
                         ? "Quản lý tin tức"
                         : activePage === "reviews"
                           ? "Kiểm duyệt đánh giá"
-                          : "Quản lý dịch vụ"}
+                          : activePage === "audit-logs"
+                            ? "Nhật ký kiểm toán"
+                            : "Quản lý dịch vụ"}
             </strong>
           </div>
+
+          <NotificationBell rolePrefix="/admin" />
 
           <div className="application-shell__profile" ref={profileRef}>
             <button

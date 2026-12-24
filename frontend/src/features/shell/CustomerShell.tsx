@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Customer } from "../auth/auth";
+import { NotificationBell } from "../notifications/NotificationBell";
 import "./ApplicationShell.css";
 import "./CustomerShell.css";
 
@@ -170,6 +171,8 @@ export function CustomerShell({
               {navigation.find((item) => item.page === activePage)?.label}
             </strong>
           </div>
+
+          <NotificationBell rolePrefix="/customer" />
 
           <div className="application-shell__profile" ref={profileRef}>
             <button

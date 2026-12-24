@@ -20,6 +20,7 @@ import { CustomerShell } from "./features/shell/CustomerShell";
 import { GuestHomePage, GuestServicesPage } from "./features/guest/GuestPages";
 import { GuestShell } from "./features/guest/GuestShell";
 import { AdminReviewsPage } from "./features/reviews/AdminReviewsPage";
+import { AuditLogsPage } from "./features/audit-logs/AuditLogsPage";
 import "./App.css";
 
 function normalizedPath(): string {
@@ -94,6 +95,7 @@ function App() {
         path !== "/admin/reviews" &&
         path !== "/admin/employees" &&
         path !== "/admin/tasks" &&
+        path !== "/admin/audit-logs" &&
         !isAdminComplaintsPath
       ) {
         window.history.replaceState({}, "", "/admin/services");
@@ -305,7 +307,9 @@ function App() {
                     ? "complaints"
                     : path === "/admin/reviews"
                       ? "reviews"
-                      : "services"
+                      : path === "/admin/audit-logs"
+                        ? "audit-logs"
+                        : "services"
         }
         isLoggingOut={isLoggingOut}
         logoutError={authError}
@@ -325,6 +329,8 @@ function App() {
           <ServiceRequestsPage isAdmin />
         ) : path === "/admin/reviews" ? (
           <AdminReviewsPage />
+        ) : path === "/admin/audit-logs" ? (
+          <AuditLogsPage />
         ) : path === "/admin/employees" ? (
           <EmployeesPage />
         ) : path === "/admin/tasks" ? (
