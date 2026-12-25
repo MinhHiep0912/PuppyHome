@@ -221,6 +221,8 @@ public class FulfillmentService {
         notificationService.notify(
                 entity.getCustomerId(),
                 NotificationEntity.TYPE_FULFILLMENT,
+                "Yêu cầu dịch vụ #" + entity.getId()
+                        + " được bù " + request.daysCompensated() + " ngày",
                 decisionRef);
         taskRepository.findByServiceRequest_Id(entity.getId())
                 .map(TaskEntity::getCurrentAssignee)
@@ -228,6 +230,8 @@ public class FulfillmentService {
                 .ifPresent(assigneeId -> notificationService.notify(
                         assigneeId,
                         NotificationEntity.TYPE_FULFILLMENT,
+                        "Công việc của yêu cầu #" + entity.getId()
+                                + " được bù " + request.daysCompensated() + " ngày",
                         decisionRef));
         return new FulfillmentDecisionResponse(
                 decision.getId(),

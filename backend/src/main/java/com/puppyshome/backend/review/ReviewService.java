@@ -177,6 +177,11 @@ public class ReviewService {
             notificationService.notify(
                     review.getUserId(),
                     NotificationEntity.TYPE_SYSTEM,
+                    "Đánh giá #" + review.getId() + ": "
+                            + (ReviewEntity.STATUS_APPROVED.equals(
+                                    review.getModerationStatus())
+                                            ? "đã được duyệt"
+                                            : "bị từ chối"),
                     "review:" + review.getId());
         }
         return getAdminDetail(id);

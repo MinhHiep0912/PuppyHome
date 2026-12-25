@@ -39,6 +39,9 @@ public class NotificationEntity {
     @Column(name = "type", nullable = false, length = 32)
     private String type;
 
+    @Column(name = "title", length = 255)
+    private String title;
+
     @Column(name = "message_ref", length = 255)
     private String messageRef;
 
@@ -52,11 +55,22 @@ public class NotificationEntity {
     }
 
     public NotificationEntity(Long recipientId, String type, String messageRef) {
+        this(recipientId, type, null, messageRef);
+    }
+
+    public NotificationEntity(
+            Long recipientId,
+            String type,
+            String title,
+            String messageRef) {
         if (!ALLOWED_TYPES.contains(type)) {
             throw new IllegalArgumentException("Invalid notification type: " + type);
         }
         this.recipientId = recipientId;
         this.type = type;
+        this.title = title == null || title.isBlank()
+                ? null
+                : title.length() > 255 ? title.substring(0, 255) : title;
         this.messageRef = messageRef;
         this.read = false;
     }
@@ -75,6 +89,10 @@ public class NotificationEntity {
 
     public String getType() {
         return type;
+    }
+
+    public String getTitle() {
+        return title;
     }
 
     public String getMessageRef() {

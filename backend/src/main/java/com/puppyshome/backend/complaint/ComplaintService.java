@@ -136,6 +136,7 @@ public class ComplaintService {
         notificationService.notifyRole(
                 RoleEntity.CODE_ADMIN,
                 NotificationEntity.TYPE_COMPLAINT,
+                "Khiếu nại mới #" + complaint.getId(),
                 "complaint:" + complaint.getId());
         return toResponse(complaint);
     }
@@ -337,11 +338,17 @@ public class ComplaintService {
             notificationService.notifyRole(
                     RoleEntity.CODE_ADMIN,
                     NotificationEntity.TYPE_COMPLAINT,
+                    "Khiếu nại #" + complaint.getId() + " có tin nhắn mới",
                     "complaint:" + complaint.getId());
         } else {
             notificationService.notify(
                     complaint.getCustomerId(),
                     NotificationEntity.TYPE_COMPLAINT,
+                    requestMoreInfo
+                            ? "Khiếu nại #" + complaint.getId()
+                                    + " yêu cầu bổ sung thông tin"
+                            : "Khiếu nại #" + complaint.getId()
+                                    + " có phản hồi mới",
                     "complaint:" + complaint.getId());
         }
         return toMessageResponse(message);
@@ -375,6 +382,7 @@ public class ComplaintService {
         notificationService.notify(
                 complaint.getCustomerId(),
                 NotificationEntity.TYPE_COMPLAINT,
+                "Khiếu nại #" + complaint.getId() + " đang được xử lý",
                 "complaint:" + complaint.getId());
         return toResponse(complaint);
     }
@@ -423,8 +431,14 @@ public class ComplaintService {
         notificationService.notify(
                 complaint.getCustomerId(),
                 NotificationEntity.TYPE_COMPLAINT,
+                "Khiếu nại #" + complaint.getId() + ": "
+                        + complaintDecisionLabel(request.decision()),
                 "complaint:" + complaint.getId());
         return toResponse(complaint);
+    }
+
+    private String complaintDecisionLabel(String decision) {
+        return "ACCEPT".equals(decision) ? "đã được chấp nhận" : "bị từ chối";
     }
 
     private ComplaintEntity getAccessibleComplaint(

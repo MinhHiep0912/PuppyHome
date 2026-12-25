@@ -81,20 +81,39 @@ public class NotificationService {
 
     @Transactional
     public void notify(Long recipientId, String type, String messageRef) {
+        notify(recipientId, type, null, messageRef);
+    }
+
+    @Transactional
+    public void notify(
+            Long recipientId,
+            String type,
+            String title,
+            String messageRef) {
         if (recipientId == null) {
             return;
         }
         notificationRepository.saveAndFlush(
-                new NotificationEntity(recipientId, type, messageRef));
+                new NotificationEntity(recipientId, type, title, messageRef));
     }
 
     @Transactional
     public void notifyRole(String roleCode, String type, String messageRef) {
+        notifyRole(roleCode, type, null, messageRef);
+    }
+
+    @Transactional
+    public void notifyRole(
+            String roleCode,
+            String type,
+            String title,
+            String messageRef) {
         List<UserEntity> recipients = userRepository
                 .findAllByRoles_CodeAndStatus(roleCode, UserEntity.STATUS_ACTIVE);
         for (UserEntity recipient : recipients) {
             notificationRepository.save(
-                    new NotificationEntity(recipient.getId(), type, messageRef));
+                    new NotificationEntity(
+                            recipient.getId(), type, title, messageRef));
         }
         notificationRepository.flush();
     }
@@ -110,6 +129,7 @@ public class NotificationService {
         return new NotificationResponse(
                 notification.getId(),
                 notification.getType(),
+                notification.getTitle(),
                 notification.getMessageRef(),
                 notification.isRead(),
                 notification.getCreatedAt());

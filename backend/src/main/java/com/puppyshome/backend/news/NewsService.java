@@ -146,6 +146,7 @@ public class NewsService {
             notificationService.notifyRole(
                     RoleEntity.CODE_CUSTOMER,
                     NotificationEntity.TYPE_NEWS,
+                    "Tin tức mới: " + saved.getTitle(),
                     "news:" + saved.getSlug());
         }
         return toAdminResponse(saved);
@@ -241,6 +242,7 @@ public class NewsService {
             notificationService.notifyRole(
                     RoleEntity.CODE_CUSTOMER,
                     NotificationEntity.TYPE_NEWS,
+                    "Tin tức mới: " + saved.getTitle(),
                     "news:" + saved.getSlug());
         }
         return toAdminResponse(saved);

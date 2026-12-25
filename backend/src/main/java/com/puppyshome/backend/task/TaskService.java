@@ -199,6 +199,7 @@ public class TaskService {
         notificationService.notifyRole(
                 "ADMIN",
                 NotificationEntity.TYPE_TASK,
+                "Công việc #" + task.getId() + " vừa được nhận",
                 "task:" + task.getId());
         return toResponse(task);
     }
@@ -244,6 +245,7 @@ public class TaskService {
             notificationService.notify(
                     previousAssignee.getId(),
                     NotificationEntity.TYPE_TASK,
+                    "Công việc #" + task.getId() + " đã được giải phóng",
                     "task:" + task.getId());
         }
         return toResponse(task);
@@ -305,6 +307,7 @@ public class TaskService {
         notificationService.notify(
                 target.getId(),
                 NotificationEntity.TYPE_TASK,
+                "Công việc #" + task.getId() + " được giao cho bạn",
                 "task:" + task.getId());
         if (previousAssignee != null
                 && !previousAssignee.getId().equals(target.getId())
@@ -312,6 +315,8 @@ public class TaskService {
             notificationService.notify(
                     previousAssignee.getId(),
                     NotificationEntity.TYPE_TASK,
+                    "Công việc #" + task.getId()
+                            + " đã được giao cho người khác",
                     "task:" + task.getId());
         }
         return toResponse(task);

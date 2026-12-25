@@ -143,6 +143,7 @@ public class ServiceRequestService {
         notificationService.notifyRole(
                 RoleEntity.CODE_ADMIN,
                 NotificationEntity.TYPE_REQUEST,
+                "Yêu cầu dịch vụ mới #" + entity.getId(),
                 "service-request:" + entity.getId());
         return toResponse(entity);
     }
@@ -172,6 +173,7 @@ public class ServiceRequestService {
         notificationService.notifyRole(
                 RoleEntity.CODE_ADMIN,
                 NotificationEntity.TYPE_REQUEST,
+                "Yêu cầu dịch vụ #" + request.getId() + " đã bị hủy",
                 "service-request:" + request.getId());
         return toResponse(request);
     }
@@ -208,6 +210,9 @@ public class ServiceRequestService {
         notificationService.notify(
                 request.getCustomerId(),
                 NotificationEntity.TYPE_REQUEST,
+                "Yêu cầu dịch vụ #" + request.getId()
+                        + " chuyển sang " + serviceRequestStatusLabel(
+                                request.getStatus()),
                 "service-request:" + request.getId());
         return toResponse(request);
     }
@@ -233,6 +238,16 @@ public class ServiceRequestService {
                 || (ServiceRequestEntity.STATUS_IN_PROGRESS.equals(currentStatus)
                         && (ServiceRequestEntity.STATUS_DONE.equals(nextStatus)
                                 || ServiceRequestEntity.STATUS_CANCELLED.equals(nextStatus)));
+    }
+
+    private String serviceRequestStatusLabel(String status) {
+        return switch (status) {
+            case ServiceRequestEntity.STATUS_NEW -> "mới";
+            case ServiceRequestEntity.STATUS_IN_PROGRESS -> "đang xử lý";
+            case ServiceRequestEntity.STATUS_DONE -> "hoàn thành";
+            case ServiceRequestEntity.STATUS_CANCELLED -> "đã hủy";
+            default -> status;
+        };
     }
 
     private LocalDateTime nowInApplicationZone() {
