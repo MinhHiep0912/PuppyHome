@@ -179,6 +179,17 @@ class NotificationApiIntegrationTests {
                 "service-request:" + requestId);
         assertEquals(1, adminNotifications);
 
+        String adminTitle = jdbcTemplate.queryForObject(
+                """
+                        SELECT title FROM notifications
+                        WHERE recipient_id = ? AND type = 'REQUEST'
+                          AND message_ref = ?
+                        """,
+                String.class,
+                adminId,
+                "service-request:" + requestId);
+        assertEquals("Yêu cầu dịch vụ mới #" + requestId, adminTitle);
+
         Long customerId = userId(owner);
         Integer customerNotifications = jdbcTemplate.queryForObject(
                 """

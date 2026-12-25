@@ -57,7 +57,9 @@ class AuditLogApiIntegrationTests {
                 "UPDATE audit_logs SET created_at = ? WHERE id = ?",
                 java.sql.Timestamp.valueOf("2026-01-02 10:00:00"), second);
 
-        mockMvc.perform(get("/api/admin/audit-logs").with(as(admin)))
+        mockMvc.perform(get("/api/admin/audit-logs")
+                .param("actorId", String.valueOf(actorId))
+                .with(as(admin)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.content[0].id").value(second))
@@ -80,13 +82,17 @@ class AuditLogApiIntegrationTests {
         insertAudit(actorId, "NEWS_UPDATE", "NEWS", 8L);
 
         mockMvc.perform(get("/api/admin/audit-logs")
-                .param("action", "NEWS_CREATE").with(as(admin)))
+                .param("action", "NEWS_CREATE")
+                .param("actorId", String.valueOf(actorId))
+                .with(as(admin)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].objectId").value(7));
 
         mockMvc.perform(get("/api/admin/audit-logs")
-                .param("objectType", "NEWS").with(as(admin)))
+                .param("objectType", "NEWS")
+                .param("actorId", String.valueOf(actorId))
+                .with(as(admin)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2));
 
