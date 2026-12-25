@@ -201,8 +201,12 @@ export function NotificationBell({ rolePrefix }: NotificationBellProps) {
                       aria-hidden="true"
                     />
                     <span className="notification-bell__item-body">
-                      <strong>{notificationTypeLabel(item.type)}</strong>
-                      <span className="notification-bell__time">
+                      <strong>
+                        {item.title ?? notificationTypeLabel(item.type)}
+                      </strong>
+                      <span className="notification-bell__meta">
+                        {item.title ? notificationTypeLabel(item.type) : null}
+                        {item.title ? " · " : ""}
                         {formatDateTime(item.createdAt)}
                       </span>
                     </span>

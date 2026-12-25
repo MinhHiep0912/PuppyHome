@@ -9,6 +9,7 @@ export type NotificationType =
 export interface AppNotification {
   id: number;
   type: NotificationType;
+  title: string | null;
   messageRef: string | null;
   read: boolean;
   createdAt: string;
@@ -61,13 +62,14 @@ export function notificationHref(
     case "complaint":
       return `${rolePrefix}/complaints/${encodeURIComponent(value)}`;
     case "news":
-      return `/news/${encodeURIComponent(value)}`;
-    case "service":
-      return rolePrefix === "/employee" ? null : `${rolePrefix}/services`;
-    case "employee":
-      return rolePrefix === "/admin" ? "/admin/employees" : null;
-    case "game-account":
-      return rolePrefix === "/customer" ? "/customer/game-accounts" : null;
+      return rolePrefix === "/customer"
+        ? `/customer/news/${encodeURIComponent(value)}`
+        : `/news/${encodeURIComponent(value)}`;
+    case "review":
+      if (rolePrefix === "/admin") {
+        return "/admin/reviews";
+      }
+      return rolePrefix === "/customer" ? "/customer/service-requests" : null;
     default:
       return null;
   }

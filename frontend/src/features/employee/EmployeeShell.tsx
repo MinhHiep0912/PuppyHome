@@ -149,45 +149,47 @@ export function EmployeeShell({
             </strong>
           </div>
 
-          <NotificationBell rolePrefix="/employee" />
+          <div className="application-shell__topbar-actions">
+            <NotificationBell rolePrefix="/employee" />
 
-          <div className="application-shell__profile" ref={profileRef}>
-            <button
-              ref={profileButtonRef}
-              className="application-shell__profile-button"
-              type="button"
-              aria-label={`Tài khoản ${employee.username}`}
-              aria-haspopup="menu"
-              aria-expanded={isProfileOpen}
-              onClick={() => setIsProfileOpen((current) => !current)}
-            >
-              <span className="application-shell__avatar" aria-hidden="true">
-                {employee.username.slice(0, 2).toUpperCase()}
-              </span>
-              <span>{employee.username}</span>
-            </button>
+            <div className="application-shell__profile" ref={profileRef}>
+              <button
+                ref={profileButtonRef}
+                className="application-shell__profile-button"
+                type="button"
+                aria-label={`Tài khoản ${employee.username}`}
+                aria-haspopup="menu"
+                aria-expanded={isProfileOpen}
+                onClick={() => setIsProfileOpen((current) => !current)}
+              >
+                <span className="application-shell__avatar" aria-hidden="true">
+                  {employee.username.slice(0, 2).toUpperCase()}
+                </span>
+                <span>{employee.username}</span>
+              </button>
 
-            {isProfileOpen && (
-              <div className="application-shell__profile-menu" role="menu">
-                <p role="menuitem">Tài khoản: {employee.username}</p>
-                <p role="menuitem">
-                  Quyền: {employee.authorities.join(", ") || "Không có quyền"}
-                </p>
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={isLoggingOut}
-                  onClick={onLogout}
-                >
-                  {isLoggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
-                </button>
-                {logoutError && (
-                  <p className="application-shell__logout-error" role="alert">
-                    {logoutError}
+              {isProfileOpen && (
+                <div className="application-shell__profile-menu" role="menu">
+                  <p role="menuitem">Tài khoản: {employee.username}</p>
+                  <p role="menuitem">
+                    Quyền: {employee.authorities.join(", ") || "Không có quyền"}
                   </p>
-                )}
-              </div>
-            )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={isLoggingOut}
+                    onClick={onLogout}
+                  >
+                    {isLoggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
+                  </button>
+                  {logoutError && (
+                    <p className="application-shell__logout-error" role="alert">
+                      {logoutError}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </header>
 

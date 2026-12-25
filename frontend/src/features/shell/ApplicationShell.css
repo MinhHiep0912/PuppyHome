@@ -123,6 +123,14 @@
   font-size: 12px;
 }
 
+.application-shell__topbar-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
 .application-shell__profile {
   position: relative;
 }
