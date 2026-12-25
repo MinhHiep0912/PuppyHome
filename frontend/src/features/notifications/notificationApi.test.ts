@@ -10,6 +10,7 @@ const PAGE = {
     {
       id: 1,
       type: "REQUEST",
+      title: "Yêu cầu dịch vụ mới #12",
       messageRef: "service-request:12",
       read: false,
       createdAt: "2026-01-02T10:00:00",

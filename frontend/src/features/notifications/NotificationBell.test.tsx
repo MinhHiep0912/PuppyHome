@@ -5,6 +5,7 @@ import { NotificationBell } from "./NotificationBell";
 const UNREAD_ITEM = {
   id: 1,
   type: "REQUEST",
+  title: "Yêu cầu dịch vụ mới #12",
   messageRef: "service-request:12",
   read: false,
   createdAt: "2026-01-02T10:00:00",
@@ -13,6 +14,7 @@ const UNREAD_ITEM = {
 const READ_ITEM = {
   id: 2,
   type: "NEWS",
+  title: null,
   messageRef: "news:abc",
   read: true,
   createdAt: "2026-01-01T10:00:00",
@@ -72,10 +74,12 @@ describe("NotificationBell", () => {
 
     fireEvent.click(button);
 
-    expect(await screen.findByText("Yêu cầu dịch vụ")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Yêu cầu dịch vụ mới #12"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Tin tức")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Yêu cầu dịch vụ/ }),
+      screen.getByRole("link", { name: /Yêu cầu dịch vụ mới #12/ }),
     ).toHaveAttribute("href", "/admin/service-requests");
   });
 
@@ -85,7 +89,7 @@ describe("NotificationBell", () => {
     render(<NotificationBell rolePrefix="/admin" />);
 
     fireEvent.click(await screen.findByRole("button", { name: /Thông báo/ }));
-    fireEvent.click(await screen.findByText("Yêu cầu dịch vụ"));
+    fireEvent.click(await screen.findByText("Yêu cầu dịch vụ mới #12"));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(

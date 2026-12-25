@@ -24,11 +24,17 @@ describe("notification helpers", () => {
       "/customer/complaints/8",
     );
     expect(notificationHref("news:abc", "/admin")).toBe("/news/abc");
-    expect(notificationHref("service:3", "/employee")).toBeNull();
-    expect(notificationHref("employee:2", "/admin")).toBe("/admin/employees");
-    expect(notificationHref("game-account:4", "/customer")).toBe(
-      "/customer/game-accounts",
+    expect(notificationHref("news:abc", "/customer")).toBe(
+      "/customer/news/abc",
     );
+    expect(notificationHref("review:3", "/admin")).toBe("/admin/reviews");
+    expect(notificationHref("review:3", "/customer")).toBe(
+      "/customer/service-requests",
+    );
+    expect(notificationHref("review:3", "/employee")).toBeNull();
+    expect(notificationHref("service:3", "/admin")).toBeNull();
+    expect(notificationHref("employee:2", "/admin")).toBeNull();
+    expect(notificationHref("game-account:4", "/customer")).toBeNull();
   });
 
   it("returns null for missing or malformed refs", () => {
